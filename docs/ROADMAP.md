@@ -33,4 +33,4 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Incident lifecycle and worker-crash demonstrations
 - [ ] CI
 - [ ] Deployment
-- [ ] README with screenshots
+- [x] README
