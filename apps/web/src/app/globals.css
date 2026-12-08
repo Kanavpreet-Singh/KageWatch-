@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/*
+ * Ink and moonlight. The palette follows night woodblock prints: indigo-black
+ * sky, paper-white light, lantern gold. Vermilion is reserved for failure and
+ * for the one action that matters on a screen.
+ */
+@theme {
+  --color-sumi: #090e17;
+  --color-night: #0f1624;
+  --color-night-2: #151e30;
+  --color-indigo: #1e2d4d;
+  --color-line: #232e45;
+  --color-line-strong: #34425f;
+  --color-washi: #eee8da;
+  --color-mist: #b7bac4;
+  --color-stone: #848b9c;
+  --color-shu: #ea5a37;
+  --color-shu-deep: #c03f22;
+  --color-kin: #dcae56;
+  --color-seiji: #6fb59a;
+
+  --font-display: var(--font-mincho), "Hiragino Mincho ProN", serif;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Radius follows hierarchy: panels are nearly square, controls softer. */
+  --radius-panel: 4px;
+  --radius-control: 8px;
+
+  --animate-lantern: lantern 2.4s ease-in-out infinite;
+  --animate-sweep: sweep 1.6s linear infinite;
+
+  @keyframes lantern {
+    0%,
+    100% {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-sumi);
+    color: var(--color-washi);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-kin);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-shu);
+    color: var(--color-washi);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility panel {
+  background: var(--color-night);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-night) 30%, var(--color-night-2) 50%, var(--color-night) 70%);
+  background-size: 200% 100%;
+  animation: var(--animate-sweep);
+  border-radius: var(--radius-panel);
+}
+
+/* Seigaiha, the wave pattern, used sparingly as a quiet surface texture. */
+@utility seigaiha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Cg fill='none' stroke='%23eee8da' stroke-opacity='.055'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0M7 28a21 21 0 0 1 42 0M14 28a14 14 0 0 1 28 0M21 28a7 7 0 0 1 14 0'/%3E%3Cpath d='M-28 14a28 28 0 0 1 56 0M-21 14a21 21 0 0 1 42 0M-14 14a14 14 0 0 1 28 0M28 14a28 28 0 0 1 56 0M35 14a21 21 0 0 1 42 0M42 14a14 14 0 0 1 28 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

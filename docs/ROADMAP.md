@@ -6,11 +6,11 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Architecture and plan
 - [x] Workspace, TypeScript, local infrastructure
 - [x] Domain rules: verdicts, incident state machine
-- [ ] Database schema and migrations
+- [x] Database schema and migrations
 
 ## Frontend identity
-- [ ] Design system
-- [ ] Landing page
+- [x] Design system
+- [x] Landing page
 - [ ] Dashboard shell
 
 ## Monitoring core
