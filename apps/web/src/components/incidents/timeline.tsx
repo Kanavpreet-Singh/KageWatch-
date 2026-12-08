@@ -18,11 +18,14 @@ function describe(event: TimelineEvent): { title: string; tone: string; detail?:
     paused?: boolean;
     by?: string;
     message?: string;
+    heartbeat?: boolean;
   };
   switch (event.type) {
     case "suspected":
+      if (data.heartbeat) return { title: "A ping was due", tone: "bg-kin" };
       return { title: "First failed check", tone: "bg-kin", detail: "Not yet trusted. A confirmation check was scheduled." };
     case "opened":
+      if (data.heartbeat) return { title: "Incident opened", tone: "bg-shu", detail: "The grace period passed in silence." };
       return { title: "Incident opened", tone: "bg-shu", detail: "The failure was confirmed." };
     case "regions_changed":
       return { title: "Regional picture changed", tone: "bg-kin" };
@@ -80,7 +83,7 @@ export function Timeline({ events }: { events: TimelineEvent[] }) {
               </span>
             </p>
             {detail && <p className="mt-0.5 text-sm break-words whitespace-pre-line text-mist">{detail}</p>}
-            {regions && (
+            {regions && regions.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {regions.map((r) => (
                   <li

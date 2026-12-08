@@ -88,6 +88,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
 
+      {incident.causeKind !== "heartbeat" && (
       <Panel title="Check results around the incident" flush className="mt-4">
         {results.length ? (
           <div className="max-h-[30rem] overflow-auto">
@@ -125,6 +126,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           </p>
         )}
       </Panel>
+      )}
     </>
   );
 }

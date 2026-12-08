@@ -1,5 +1,5 @@
 import type { DisplayStatus } from "@/components/status/status";
-import { compactSlots } from "@/lib/format";
+import { compactSlots, formatInterval } from "@/lib/format";
 import type { Actor } from "./actor";
 import { availability, uptimeRatio } from "./analytics";
 import { listWindows } from "./maintenance";
@@ -16,7 +16,7 @@ export async function monitorRows(actor: Actor) {
   const rows = monitors.map((monitor) => ({
     id: monitor.id,
     name: monitor.name,
-    url: monitor.url,
+    url: monitor.kind === "heartbeat" ? `Heartbeat, every ${formatInterval(monitor.intervalSeconds)}` : monitor.url,
     status: (monitor.paused ? "paused" : covered(monitor.id) ? "maintenance" : monitor.status) as DisplayStatus,
     latencyMs: monitor.lastLatencyMs,
     slots: compactSlots(history.get(monitor.id) ?? [], 48),

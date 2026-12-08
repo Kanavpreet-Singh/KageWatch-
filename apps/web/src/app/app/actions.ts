@@ -5,6 +5,7 @@ import type { ActionResult } from "@/lib/action";
 import { ServiceError } from "@/server/services/actor";
 import * as apiKeys from "@/server/services/api-keys";
 import * as channels from "@/server/services/channels";
+import * as heartbeats from "@/server/services/heartbeats";
 import * as incidents from "@/server/services/incidents";
 import * as maintenance from "@/server/services/maintenance";
 import * as monitors from "@/server/services/monitors";
@@ -104,4 +105,11 @@ export async function createApiKeyAction(input: { name: string; scope: string })
 }
 export async function revokeApiKeyAction(id: string) {
   return run((v) => apiKeys.revokeApiKey(v, String(id)));
+}
+
+export async function createHeartbeatAction(input: unknown) {
+  return run((v) => heartbeats.createHeartbeat(v, input));
+}
+export async function updateHeartbeatAction(id: string, input: unknown) {
+  return run((v) => heartbeats.updateHeartbeat(v, String(id), input));
 }

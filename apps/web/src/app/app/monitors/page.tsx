@@ -13,11 +13,16 @@ export default async function MonitorsPage() {
   const viewer = await requireViewer();
   const { rows } = await monitorRows(viewer);
   const add = viewer.role !== "viewer" && (
-    <Button asChild>
-      <Link href="/app/monitors/new">
-        <Plus className="size-4" /> Add a monitor
-      </Link>
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      <Button asChild variant="outline">
+        <Link href="/app/monitors/heartbeat">Add a heartbeat</Link>
+      </Button>
+      <Button asChild>
+        <Link href="/app/monitors/new">
+          <Plus className="size-4" /> Add a monitor
+        </Link>
+      </Button>
+    </div>
   );
 
   return (

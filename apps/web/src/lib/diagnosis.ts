@@ -19,6 +19,12 @@ export function diagnose(
   failing: number,
   total: number,
 ): { indicator: string; scope: string } {
+  if (kind === "heartbeat") {
+    return {
+      indicator: "The job did not report in. Check that it was scheduled, that it started and that it finished successfully.",
+      scope: "Nothing is probed for a heartbeat, so this says the job was silent, not why.",
+    };
+  }
   return {
     indicator: INDICATORS[kind] ?? INDICATORS.internal!,
     scope:

@@ -23,7 +23,8 @@ export function formatDuration(ms: number): string {
 export function formatInterval(seconds: number): string {
   if (seconds < 60) return `${seconds} seconds`;
   if (seconds < 3600) return seconds === 60 ? "1 minute" : `${seconds / 60} minutes`;
-  return seconds === 3600 ? "1 hour" : `${seconds / 3600} hours`;
+  if (seconds < 86_400) return seconds === 3600 ? "1 hour" : `${seconds / 3600} hours`;
+  return seconds === 86_400 ? "1 day" : `${seconds / 86_400} days`;
 }
 
 /** Merges neighbouring availability slots so a row of bars stays legible. */

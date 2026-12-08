@@ -21,6 +21,7 @@ export async function claimDueRounds(ctx: DatabaseContext, now = new Date()): Pr
       .from(monitors)
       .where(
         and(
+          eq(monitors.kind, "http"),
           eq(monitors.paused, false),
           lte(monitors.nextCheckAt, now),
           // A monitor whose last round is still open waits: no backlog builds up.

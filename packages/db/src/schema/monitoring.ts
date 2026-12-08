@@ -50,6 +50,8 @@ export const monitors = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
 
     // Configuration, written by the web application.
+    /** "http" monitors are probed by scouts; "heartbeat" monitors call us. */
+    kind: text().$type<"http" | "heartbeat">().notNull().default("http"),
     name: text().notNull(),
     url: text().notNull(),
     method: text().notNull().default("GET"),
@@ -78,6 +80,14 @@ export const monitors = pgTable(
     lastCheckedAt: timestamptz(),
     lastSuccessAt: timestamptz(),
     lastLatencyMs: integer(),
+    // Heartbeat monitors only.
+    pingTokenHash: text().unique(),
+    pingTokenEncrypted: text(),
+    graceSeconds: integer(),
+    /** Pings are due from this moment: creation, resume or a changed timetable. */
+    expectSince: timestamptz(),
+    lastPingAt: timestamptz(),
+
     certificateExpiresAt: timestamptz(),
     /** The warning level already announced, so each is sent once. */
     certificateWarnedDays: integer(),
@@ -90,7 +100,7 @@ export const monitors = pgTable(
   (t) => [
     index("monitors_due_idx").on(t.nextCheckAt).where(sql`not ${t.paused}`),
     index().on(t.organizationId, t.createdAt),
-    check("monitors_interval_check", sql`${t.intervalSeconds} between 30 and 3600`),
+    check("monitors_interval_check", sql`${t.intervalSeconds} between 30 and 604800`),
   ],
 );
 

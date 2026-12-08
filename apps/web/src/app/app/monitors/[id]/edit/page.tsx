@@ -1,6 +1,7 @@
 import type { MonitorInput } from "@kagewatch/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { HeartbeatForm } from "@/components/monitors/heartbeat-form";
 import { MonitorForm } from "@/components/monitors/monitor-form";
 import { PageHeader } from "@/components/ui/page";
 import { loadOr404 } from "@/server/load";
@@ -14,6 +15,19 @@ export default async function EditMonitorPage({ params }: { params: Promise<{ id
   const { id } = await params;
   if (viewer.role === "viewer") redirect(`/app/monitors/${id}`);
   const monitor = await loadOr404(getMonitor(viewer, id));
+
+  if (monitor.kind === "heartbeat") {
+    return (
+      <>
+        <PageHeader title={`Edit ${monitor.name}`} />
+        <HeartbeatForm
+          key={monitor.id}
+          id={monitor.id}
+          initial={{ name: monitor.name, periodSeconds: monitor.intervalSeconds, graceSeconds: monitor.graceSeconds ?? 300 }}
+        />
+      </>
+    );
+  }
 
   const initial: MonitorInput = {
     name: monitor.name,

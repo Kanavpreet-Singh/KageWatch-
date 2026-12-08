@@ -1,3 +1,4 @@
+import { checkHeartbeats } from "./scheduler/heartbeats";
 import http from "node:http";
 import { probeResultSchema } from "@kagewatch/core";
 import { Worker } from "bullmq";
@@ -40,6 +41,7 @@ export async function startSentinel(config: Config) {
       loops.push(
         startLoop("schedule", config.schedulerIntervalMs, ctx.log, () => scheduleDueChecks(database)),
         startLoop("sweep", config.schedulerIntervalMs * 2, ctx.log, () => sweep(database)),
+        startLoop("heartbeats", config.schedulerIntervalMs * 2, ctx.log, () => checkHeartbeats(database)),
         startLoop("workers", config.heartbeatIntervalMs, ctx.log, () => syncWorkers(database)),
         startLoop("retention", 3_600_000, ctx.log, () => applyRetention(database)),
       );

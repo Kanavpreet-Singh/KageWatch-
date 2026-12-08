@@ -8,13 +8,16 @@ import { LatencyChart } from "@/components/charts/latency-chart";
 import { RangePicker } from "@/components/charts/range-picker";
 import { RegionTable } from "@/components/charts/region-table";
 import { IncidentList } from "@/components/incidents/incident-list";
+import { HeartbeatDetail } from "@/components/monitors/heartbeat-detail";
 import { MonitorActions } from "@/components/monitors/monitor-actions";
 import { Lantern, StatusLabel } from "@/components/status/status";
 import { UptimeBars } from "@/components/status/uptime-bars";
 import { EmptyState, Panel, StatStrip } from "@/components/ui/page";
 import { compactSlots, formatInterval, formatLatency, formatPercent } from "@/lib/format";
+import { server } from "@/server";
 import { loadOr404 } from "@/server/load";
 import { availability, latency, uptimeRatio } from "@/server/services/analytics";
+import { pingToken } from "@/server/services/heartbeats";
 import { listIncidents } from "@/server/services/incidents";
 import { getMonitor } from "@/server/services/monitors";
 import { RANGES, parseRange } from "@/server/services/ranges";
@@ -37,6 +40,18 @@ export default async function MonitorPage({ params, searchParams }: Props) {
   const viewer = await requireViewer();
   const monitor = await loadOr404(getMonitor(viewer, (await params).id));
   const range = parseRange((await searchParams).range);
+
+  if (monitor.kind === "heartbeat") {
+    const token = await pingToken(viewer, monitor.id);
+    return (
+      <HeartbeatDetail
+        monitor={monitor}
+        pingUrl={token && `${server().env.appUrl}/api/ping/${token}`}
+        incidents={await listIncidents(viewer, { monitorId: monitor.id, limit: 10 })}
+        canWrite={viewer.role !== "viewer"}
+      />
+    );
+  }
 
   const [history, timing, incidents, recent] = await Promise.all([
     availability(viewer, range, [monitor.id]),

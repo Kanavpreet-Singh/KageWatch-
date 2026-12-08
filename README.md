@@ -11,6 +11,7 @@ KageWatch watches websites and APIs from several scouts, and raises an incident 
 ## What it does
 
 - HTTP checks with a chosen method, headers and body, expected status codes, required response text, timeout and a "degraded when slower than" limit.
+- Heartbeat monitors for cron jobs and workers: the job calls a secret URL, and silence past its grace period opens an incident.
 - TLS certificate expiry warnings 14, 7 and 1 days ahead.
 - Quorum across regions, confirmation before alerting, and confirmation again before resolving.
 - Alerts by email, Slack or signed webhook, with per-channel preferences, retries with backoff and a visible delivery history.
@@ -102,7 +103,7 @@ KageWatch is not deployed publicly yet. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## Limitations
 
-- Checks are HTTP and HTTPS only. There are no TCP, DNS or ping monitors.
+- Active checks are HTTP and HTTPS only. There are no TCP, DNS or ping monitors.
 - Real multi-region monitoring needs scouts, or the small [probe function](apps/probe), hosted in those regions. The probe function has been exercised locally, not across continents.
 - Accounts have no email verification or password reset. Invitations are links you send yourself.
 - Percentiles beyond 24 hours are estimated from hourly latency histograms. Raw checks are kept for 7 days and rollups for 90.

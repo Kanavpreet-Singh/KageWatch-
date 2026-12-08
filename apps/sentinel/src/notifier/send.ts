@@ -35,7 +35,7 @@ export function message(payload: NotificationPayload, appUrl: string) {
       ? ["This channel is set up correctly. Alerts from KageWatch will arrive here."]
       : [
           event === "down" ? `${monitor.name} is down.` : `${monitor.name} has recovered.`,
-          `Target: ${monitor.url}`,
+          monitor.url ? `Target: ${monitor.url}` : "",
           incident ? `Cause: ${incident.summary}` : "",
           incident ? `Started: ${incident.startedAt}` : "",
           incident?.resolvedAt ? `Resolved: ${incident.resolvedAt}` : "",

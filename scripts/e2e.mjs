@@ -241,6 +241,23 @@ await step("manage a monitor through the REST API, then revoke the key", async (
   if (!badge.headers.get("content-type")?.startsWith("image/svg+xml")) throw new Error("No badge");
 });
 
+await step("a heartbeat turns healthy when its job pings", async () => {
+  await go("/app/monitors/heartbeat");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Job name").fill("Nightly backup");
+  await button("Add heartbeat").click();
+  await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
+  const url = (await page.locator("pre").first().innerText()).trim();
+  const response = await fetch(url, { method: "POST" });
+  if (response.status !== 200) throw new Error(`Ping answered ${response.status}`);
+  await page.getByText("Operational").first().waitFor({ timeout: 30_000 });
+  await shoot("heartbeat");
+  await page.waitForLoadState("networkidle");
+  await button("Delete").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await page.waitForURL("**/app/monitors");
+});
+
 await step("invite a teammate who joins as a viewer", async () => {
   await go("/app/team");
   await page.waitForLoadState("networkidle");

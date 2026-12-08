@@ -12,14 +12,16 @@ export const KEPT_SECRET = "••••••••";
 
 type Row = typeof monitors.$inferSelect;
 
-export type MonitorView = Omit<Row, "headersEncrypted" | "organizationId"> & { headers: RequestHeader[] };
+export type MonitorView = Omit<Row, "headersEncrypted" | "organizationId" | "pingTokenHash" | "pingTokenEncrypted"> & {
+  headers: RequestHeader[];
+};
 
 function storedHeaders(actor: Actor, row: Row): RequestHeader[] {
   return row.headersEncrypted ? JSON.parse(decrypt(row.headersEncrypted, actor.encryptionKey)) : [];
 }
 
 function toView(actor: Actor, row: Row): MonitorView {
-  const { headersEncrypted: _secret, organizationId: _org, ...rest } = row;
+  const { headersEncrypted: _secret, organizationId: _org, pingTokenHash: _hash, pingTokenEncrypted: _token, ...rest } = row;
   return { ...rest, headers: storedHeaders(actor, row).map((h) => ({ name: h.name, value: KEPT_SECRET })) };
 }
 
@@ -94,6 +96,7 @@ export async function createMonitor(actor: Actor, input: unknown): Promise<{ id:
 export async function updateMonitor(actor: Actor, id: string, version: number, input: unknown): Promise<void> {
   assertCanWrite(actor);
   const current = await findRow(actor, id);
+  if (current.kind !== "http") notFound("Monitor");
   const data = validate(actor, input);
 
   const updated = await actor.db
@@ -134,7 +137,7 @@ export async function setPaused(actor: Actor, id: string, paused: boolean): Prom
         consecutiveSuccesses: 0,
         failingSince: null,
         updatedAt: new Date(),
-        ...(!paused && { nextCheckAt: new Date() }),
+        ...(!paused && { nextCheckAt: new Date(), expectSince: new Date() }),
       })
       .where(owned(actor, id));
 
@@ -159,6 +162,7 @@ export async function checkNow(actor: Actor, id: string): Promise<void> {
   assertCanWrite(actor);
   const row = await findRow(actor, id);
   if (row.paused) throw new ServiceError("Resume the monitor first", "conflict");
+  if (row.kind !== "http") throw new ServiceError("A heartbeat is checked when it pings", "conflict");
   await enforceRateLimit(actor, "monitor.check", 10, 60);
   await actor.db.update(monitors).set({ nextCheckAt: new Date() }).where(owned(actor, id));
 }

@@ -10,7 +10,17 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm";
 import type { ActionResult } from "@/lib/action";
 
-export function MonitorActions({ id, name, paused }: { id: string; name: string; paused: boolean }) {
+export function MonitorActions({
+  id,
+  name,
+  paused,
+  checkable = true,
+}: {
+  id: string;
+  name: string;
+  paused: boolean;
+  checkable?: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<"pause" | "check" | null>(null);
@@ -27,7 +37,7 @@ export function MonitorActions({ id, name, paused }: { id: string; name: string;
 
   return (
     <>
-      {!paused && (
+      {!paused && checkable && (
         <Button
           variant="outline"
           size="sm"

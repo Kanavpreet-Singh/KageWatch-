@@ -41,3 +41,4 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Maintenance windows
 - [x] REST API, API keys and status badges
 - [x] TLS certificate expiry
+- [x] Heartbeat monitors for scheduled jobs

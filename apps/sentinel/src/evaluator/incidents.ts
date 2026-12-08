@@ -78,9 +78,10 @@ function payload(event: "down" | "recovery", monitor: Monitor, incident: Inciden
 export async function openIncident(
   tx: Transaction,
   monitor: Monitor,
-  input: { roundId: string; startedAt: Date; now: Date; evidence: Evidence[] },
+  input: { roundId: string; startedAt: Date; now: Date; evidence: Evidence[]; cause?: { kind: string; summary: string } },
 ): Promise<Incident | null> {
-  const cause = summarizeFailure(input.evidence);
+  const cause = input.cause ?? summarizeFailure(input.evidence);
+  const missed = cause.kind === "heartbeat" ? { heartbeat: true } : {};
   const [incident] = await tx
     .insert(incidents)
     .values({
@@ -97,8 +98,8 @@ export async function openIncident(
     .returning();
   if (!incident) return null;
 
-  await addEvent(tx, incident.id, "suspected", "suspected", input.startedAt, {});
-  await addEvent(tx, incident.id, "opened", "opened", input.now, { regions: input.evidence });
+  await addEvent(tx, incident.id, "suspected", "suspected", input.startedAt, missed);
+  await addEvent(tx, incident.id, "opened", "opened", input.now, { regions: input.evidence, ...missed });
 
   for (const channel of await channelsFor(tx, monitor)) {
     if (!channel.notifyOnDown) continue;

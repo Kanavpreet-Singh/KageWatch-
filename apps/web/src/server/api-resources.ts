@@ -7,6 +7,7 @@ import * as monitors from "./services/monitors";
 function monitorResource(m: monitors.MonitorView) {
   return {
     id: m.id,
+    kind: m.kind,
     name: m.name,
     url: m.url,
     method: m.method,
