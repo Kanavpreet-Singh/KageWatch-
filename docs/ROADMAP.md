@@ -4,8 +4,8 @@ A running record of what is done and what is left. An item is ticked only after 
 
 ## Foundation
 - [x] Architecture and plan
-- [ ] Workspace, TypeScript, local infrastructure
-- [ ] Domain rules: verdicts, incident state machine
+- [x] Workspace, TypeScript, local infrastructure
+- [x] Domain rules: verdicts, incident state machine
 - [ ] Database schema and migrations
 
 ## Frontend identity
