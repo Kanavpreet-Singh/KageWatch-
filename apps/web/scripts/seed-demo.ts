@@ -36,7 +36,9 @@ if (membership) {
   console.log("Demo workspace already exists.");
 } else {
   const drill = (kind: string) => `${env.appUrl}/api/drill/${kind}`;
-  const base = { regions: ["iad", "fra", "sin"], intervalSeconds: 60, timeoutMs: 10_000 };
+  // Only regions a sentinel actually serves; a round waits for every region it names.
+  const regions = process.env.SCOUT_REGIONS?.split(",").map((r) => r.trim()).filter(Boolean);
+  const base = { regions: regions?.length ? regions : ["iad", "fra", "sin"], intervalSeconds: 60, timeoutMs: 10_000 };
 
   await db.transaction(async (tx) => {
     const [organization] = await tx.insert(organizations).values({ name: "Demo watchtower" }).returning();
