@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { ServiceError, assertOwner, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record, userName } from "./activity";
 
 export const INVITATION_DAYS = 7;
 export const MAX_MEMBERS = 25;
@@ -29,10 +30,9 @@ export function listMembers(actor: Actor) {
 
 export async function renameWorkspace(actor: Actor, name: unknown) {
   assertOwner(actor);
-  await actor.db
-    .update(organizations)
-    .set({ name: parse(nameSchema, name) })
-    .where(eq(organizations.id, actor.organizationId));
+  const next = parse(nameSchema, name);
+  await actor.db.update(organizations).set({ name: next }).where(eq(organizations.id, actor.organizationId));
+  await record(actor, "renamed the workspace to", next);
 }
 
 const membershipOf = (actor: Actor, userId: string) =>
@@ -62,12 +62,15 @@ export async function changeRole(actor: Actor, userId: string, role: unknown) {
   assertOwner(actor);
   const next = parse(roleSchema, role);
   await changeMembership(actor, userId, (tx) => tx.update(memberships).set({ role: next }).where(membershipOf(actor, userId)));
+  await record(actor, `made ${await userName(actor.db, userId)} ${next === "viewer" ? "a viewer" : `an ${next}`}`);
 }
 
 /** Owners can remove anyone; everyone can remove themselves. */
 export async function removeMember(actor: Actor, userId: string) {
   if (userId !== actor.userId) assertOwner(actor);
   await changeMembership(actor, userId, (tx) => tx.delete(memberships).where(membershipOf(actor, userId)));
+  if (userId === actor.userId) await record(actor, "left the workspace");
+  else await record(actor, "removed", await userName(actor.db, userId));
 }
 
 export async function createInvitation(actor: Actor, role: unknown): Promise<{ token: string }> {
@@ -86,6 +89,7 @@ export async function createInvitation(actor: Actor, role: unknown): Promise<{ t
     createdBy: actor.userId,
     expiresAt: new Date(Date.now() + INVITATION_DAYS * 86_400_000),
   });
+  await record(actor, `created an invitation for ${as === "viewer" ? "a viewer" : `an ${as}`}`);
   return { token };
 }
 
@@ -108,6 +112,7 @@ export async function revokeInvitation(actor: Actor, id: string) {
     .where(and(eq(invitations.id, id), eq(invitations.organizationId, actor.organizationId)))
     .returning({ id: invitations.id });
   if (deleted.length === 0) notFound("Invitation");
+  await record(actor, "revoked an invitation");
 }
 
 /** What an invitation link offers, or null if it cannot be used. */
@@ -122,7 +127,7 @@ export async function previewInvitation(db: Database, token: string) {
 }
 
 export async function acceptInvitation(db: Database, userId: string, token: string): Promise<{ organizationId: string }> {
-  return db.transaction(async (tx) => {
+  const joined = await db.transaction(async (tx) => {
     // Claiming the row is what makes the link single use.
     const [claimed] = await tx
       .update(invitations)
@@ -141,4 +146,6 @@ export async function acceptInvitation(db: Database, userId: string, token: stri
 
     return { organizationId: claimed.organizationId };
   });
+  await record({ db, userId, organizationId: joined.organizationId }, "joined the workspace");
+  return joined;
 }

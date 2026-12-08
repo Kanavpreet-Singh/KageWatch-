@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { ServiceError, assertOwner, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 
 export const MAX_API_KEYS = 10;
 const KEY_PATTERN = /^kw_[A-Za-z0-9_-]{32}$/;
@@ -47,6 +48,7 @@ export async function createApiKey(actor: Actor, input: unknown): Promise<{ key:
     // Enough to tell keys apart in a list, far too little to guess one.
     prefix: key.slice(0, 7),
   });
+  await record(actor, "created the API key", parsed.data.name);
   return { key };
 }
 
@@ -57,8 +59,9 @@ export async function revokeApiKey(actor: Actor, id: string): Promise<void> {
     .update(apiKeys)
     .set({ revokedAt: new Date() })
     .where(and(eq(apiKeys.id, id), eq(apiKeys.organizationId, actor.organizationId), isNull(apiKeys.revokedAt)))
-    .returning({ id: apiKeys.id });
+    .returning({ name: apiKeys.name });
   if (revoked.length === 0) notFound("Key");
+  await record(actor, "revoked the API key", revoked[0]!.name);
 }
 
 /** The actor a presented key stands for, or null if it is unknown or revoked. */

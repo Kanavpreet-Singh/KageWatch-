@@ -269,6 +269,13 @@ await step("a heartbeat turns healthy when its job pings", async () => {
   await page.waitForURL("**/app/monitors");
 });
 
+await step("the activity log records what was done", async () => {
+  await go("/app/activity");
+  await text("deleted the monitor").waitFor();
+  await text("added the heartbeat");
+  await shoot("activity");
+});
+
 await step("invite a teammate who joins as a viewer", async () => {
   await go("/app/team");
   await page.waitForLoadState("networkidle");

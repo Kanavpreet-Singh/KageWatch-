@@ -32,7 +32,7 @@ async function setup() {
   };
   const [monitor] = await db
     .insert(monitors)
-    .values({ organizationId: actor.organizationId, name: "API", url: "https://acme.dev", regions: ["ap-south"], intervalSeconds: 60 })
+    .values({ organizationId: actor.organizationId, name: "API", url: "https://acme.dev", regions: ["bom"], intervalSeconds: 60 })
     .returning();
   return { actor, id: monitor!.id };
 }

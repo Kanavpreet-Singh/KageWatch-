@@ -43,3 +43,4 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] TLS certificate expiry
 - [x] Heartbeat monitors for scheduled jobs
 - [x] Uptime objectives, error budgets and CSV export
+- [x] Workspace activity log

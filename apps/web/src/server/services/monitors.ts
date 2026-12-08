@@ -4,6 +4,7 @@ import { incidentEvents, incidents, monitors, workers } from "@kagewatch/db";
 import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { ServiceError, assertCanWrite, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 
 export const MAX_MONITORS_PER_WORKSPACE = 20;
 
@@ -90,6 +91,7 @@ export async function createMonitor(actor: Actor, input: unknown): Promise<{ id:
     .insert(monitors)
     .values({ ...columns(actor, data, []), organizationId: actor.organizationId })
     .returning({ id: monitors.id });
+  await record(actor, "added the monitor", data.name);
   return row!;
 }
 
@@ -120,11 +122,12 @@ export async function updateMonitor(actor: Actor, id: string, version: number, i
   if (updated.length === 0) {
     throw new ServiceError("This monitor was changed elsewhere. Reload and apply your edit again.", "conflict");
   }
+  await record(actor, "edited the monitor", data.name);
 }
 
 export async function setPaused(actor: Actor, id: string, paused: boolean): Promise<void> {
   assertCanWrite(actor);
-  await findRow(actor, id);
+  const row = await findRow(actor, id);
 
   await actor.db.transaction(async (tx) => {
     // Takes the same row lock as the evaluator, so the two cannot interleave.
@@ -156,6 +159,7 @@ export async function setPaused(actor: Actor, id: string, paused: boolean): Prom
         .onConflictDoNothing();
     }
   });
+  await record(actor, paused ? "paused the monitor" : "resumed the monitor", row.name);
 }
 
 export async function checkNow(actor: Actor, id: string): Promise<void> {
@@ -169,8 +173,9 @@ export async function checkNow(actor: Actor, id: string): Promise<void> {
 
 export async function deleteMonitor(actor: Actor, id: string): Promise<void> {
   assertCanWrite(actor);
-  await findRow(actor, id);
+  const row = await findRow(actor, id);
   await actor.db.delete(monitors).where(owned(actor, id));
+  await record(actor, "deleted the monitor", row.name);
 }
 
 /** Regions that have a scout reporting now. */

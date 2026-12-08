@@ -4,6 +4,7 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 import { MAX_MONITORS_PER_WORKSPACE } from "./monitors";
 
 export const HEARTBEAT_PERIODS = [60, 300, 600, 900, 1800, 3600, 21_600, 43_200, 86_400, 604_800] as const;
@@ -57,6 +58,7 @@ export async function createHeartbeat(actor: Actor, input: unknown): Promise<{ i
       pingTokenEncrypted: encrypt(token, actor.encryptionKey),
     })
     .returning({ id: monitors.id });
+  await record(actor, "added the heartbeat", data.name);
   return row!;
 }
 
@@ -77,6 +79,7 @@ export async function updateHeartbeat(actor: Actor, id: string, input: unknown):
     .where(owned(actor, id))
     .returning({ id: monitors.id });
   if (updated.length === 0) notFound("Monitor");
+  await record(actor, "edited the heartbeat", data.name);
 }
 
 /** The secret address a job calls. Hidden from viewers, since calling it fakes health. */

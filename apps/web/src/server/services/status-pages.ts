@@ -11,6 +11,7 @@ import {
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 
 export const PUBLIC_HISTORY_DAYS = 90;
 
@@ -85,7 +86,7 @@ export async function saveStatusPage(actor: Actor, id: string | null, input: unk
     throw new ServiceError("That address is already taken", "conflict", { slug: "That address is already taken" });
   }
 
-  return actor.db.transaction(async (tx) => {
+  const saved = await actor.db.transaction(async (tx) => {
     let pageId: string;
     if (id) {
       const [updated] = await tx.update(statusPages).set(page).where(owned(actor, id)).returning();
@@ -106,12 +107,15 @@ export async function saveStatusPage(actor: Actor, id: string | null, input: unk
     }
     return { id: pageId };
   });
+  await record(actor, id ? "edited the status page" : "created the status page", page.title);
+  return saved;
 }
 
 export async function deleteStatusPage(actor: Actor, id: string) {
   assertCanWrite(actor);
   const deleted = await actor.db.delete(statusPages).where(owned(actor, id)).returning();
   if (deleted.length === 0) notFound("Status page");
+  await record(actor, "deleted the status page", deleted[0]!.title);
 }
 
 /**

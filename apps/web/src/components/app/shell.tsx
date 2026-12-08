@@ -1,7 +1,7 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import { Activity, BellRing, ChartSpline, Ellipsis, Flame, Globe, KeyRound, LayoutDashboard, LogOut, RadioTower, Users, Wrench } from "lucide-react";
+import { Activity, BellRing, ChartSpline, Ellipsis, Flame, Globe, History, KeyRound, LayoutDashboard, LogOut, RadioTower, Users, Wrench } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,6 +24,7 @@ const NAV = [
   { href: "/app/maintenance", label: "Maintenance", icon: Wrench },
   { href: "/app/team", label: "Team", icon: Users },
   { href: "/app/api-keys", label: "API", icon: KeyRound },
+  { href: "/app/activity", label: "Activity", icon: History },
 ];
 
 const PRIMARY = NAV.slice(0, 4);

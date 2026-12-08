@@ -2,6 +2,7 @@ import { OBJECTIVE_TARGETS, OBJECTIVE_WINDOW_DAYS, errorBudget, type ErrorBudget
 import { monitors, roundRollups } from "@kagewatch/db";
 import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { ServiceError, assertCanWrite, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 
 /** How far back the export goes: as long as rollups are kept. */
 const EXPORT_DAYS = 90;
@@ -11,7 +12,7 @@ const DAY = 86_400_000;
 async function httpMonitor(actor: Actor, id: string) {
   if (!isUuid(id)) notFound("Monitor");
   const [row] = await actor.db
-    .select({ id: monitors.id, target: monitors.sloTarget, intervalSeconds: monitors.intervalSeconds })
+    .select({ id: monitors.id, name: monitors.name, target: monitors.sloTarget, intervalSeconds: monitors.intervalSeconds })
     .from(monitors)
     .where(and(eq(monitors.id, id), eq(monitors.organizationId, actor.organizationId), eq(monitors.kind, "http")));
   return row ?? notFound("Monitor");
@@ -22,8 +23,9 @@ export async function setObjective(actor: Actor, id: string, target: number | nu
   if (target !== null && !(OBJECTIVE_TARGETS as readonly number[]).includes(target)) {
     throw new ServiceError("Choose one of the listed objectives", "invalid");
   }
-  await httpMonitor(actor, id);
+  const monitor = await httpMonitor(actor, id);
   await actor.db.update(monitors).set({ sloTarget: target }).where(eq(monitors.id, id));
+  await record(actor, target === null ? "removed the uptime objective of" : `set a ${target}% uptime objective for`, monitor.name);
 }
 
 export type Objective = ErrorBudget & { target: number; uptime: number | null; rounds: number };

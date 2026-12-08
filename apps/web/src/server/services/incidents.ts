@@ -5,12 +5,12 @@ import {
   monitors,
   notificationChannels,
   notificationDeliveries,
-  user,
 } from "@kagewatch/db";
 import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lte } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record, userName } from "./activity";
 
 const columns = {
   id: incidents.id,
@@ -102,9 +102,13 @@ const owned = (actor: Actor, id: string) => {
   return and(eq(incidents.id, id), eq(incidents.organizationId, actor.organizationId));
 };
 
-async function authorName(actor: Actor): Promise<string> {
-  const [row] = await actor.db.select({ name: user.name }).from(user).where(eq(user.id, actor.userId));
-  return row?.name ?? "A team member";
+async function monitorName(actor: Actor, incidentId: string): Promise<string | null> {
+  const [row] = await actor.db
+    .select({ name: monitors.name })
+    .from(incidents)
+    .innerJoin(monitors, eq(monitors.id, incidents.monitorId))
+    .where(eq(incidents.id, incidentId));
+  return row?.name ?? null;
 }
 
 /**
@@ -114,7 +118,7 @@ async function authorName(actor: Actor): Promise<string> {
 export async function acknowledgeIncident(actor: Actor, id: string): Promise<void> {
   assertCanWrite(actor);
   const where = owned(actor, id);
-  const by = await authorName(actor);
+  const by = await userName(actor.db, actor.userId);
 
   await actor.db.transaction(async (tx) => {
     const now = new Date();
@@ -146,6 +150,7 @@ export async function acknowledgeIncident(actor: Actor, id: string): Promise<voi
       );
     await tx.insert(incidentEvents).values({ incidentId: id, type: "acknowledged", at: now, dedupeKey: "acknowledged", data: { by } });
   });
+  await record(actor, "acknowledged an incident on", await monitorName(actor, id));
 }
 
 const noteSchema = z.object({
@@ -167,6 +172,7 @@ export async function addIncidentNote(actor: Actor, id: string, input: unknown):
     type: parsed.data.public ? "update" : "note",
     at: new Date(),
     dedupeKey: `note:${randomUUID()}`,
-    data: { message: parsed.data.message, by: await authorName(actor) },
+    data: { message: parsed.data.message, by: await userName(actor.db, actor.userId) },
   });
+  await record(actor, parsed.data.public ? "published an update on" : "added a note on", await monitorName(actor, id));
 }

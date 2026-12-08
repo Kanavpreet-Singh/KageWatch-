@@ -2,6 +2,7 @@ import { maintenanceWindows, monitors } from "@kagewatch/db";
 import { and, asc, desc, eq, gt, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 
 export const MAX_WINDOW_DAYS = 7;
 export const MAX_SCHEDULED = 20;
@@ -68,6 +69,7 @@ export async function scheduleWindow(actor: Actor, input: unknown): Promise<void
     endsAt: new Date(endsAt),
     monitorIds: monitorIds?.length ? monitorIds : null,
   });
+  await record(actor, "scheduled the maintenance", title);
 }
 
 /** A window that has not begun is removed. One in progress ends now, keeping the record. */
@@ -81,4 +83,6 @@ export async function endWindow(actor: Actor, id: string): Promise<void> {
   const now = new Date();
   if (window.startsAt > now) await actor.db.delete(maintenanceWindows).where(where);
   else if (window.endsAt > now) await actor.db.update(maintenanceWindows).set({ endsAt: now }).where(where);
+  else return;
+  await record(actor, window.startsAt > now ? "cancelled the maintenance" : "ended the maintenance", window.title);
 }

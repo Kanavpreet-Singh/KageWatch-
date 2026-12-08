@@ -4,6 +4,7 @@ import { monitors, notificationChannels, notificationDeliveries } from "@kagewat
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
+import { record } from "./activity";
 
 export const MAX_CHANNELS = 10;
 
@@ -96,6 +97,7 @@ export async function createChannel(actor: Actor, input: { config: unknown; pref
     type: config.type,
     configEncrypted: encrypt(JSON.stringify(config), actor.encryptionKey),
   });
+  await record(actor, `added a ${config.type} notification channel`);
 }
 
 const owned = (actor: Actor, id: string) => {
@@ -110,14 +112,16 @@ export async function updateChannel(actor: Actor, id: string, input: unknown) {
     .update(notificationChannels)
     .set({ ...prefs, monitorIds: await ownMonitorIds(actor, prefs.monitorIds) })
     .where(owned(actor, id))
-    .returning({ id: notificationChannels.id });
+    .returning({ type: notificationChannels.type });
   if (updated.length === 0) notFound("Channel");
+  await record(actor, `changed the alerts of a ${updated[0]!.type} notification channel`);
 }
 
 export async function deleteChannel(actor: Actor, id: string) {
   assertCanWrite(actor);
   const deleted = await actor.db.delete(notificationChannels).where(owned(actor, id)).returning();
   if (deleted.length === 0) notFound("Channel");
+  await record(actor, `deleted a ${deleted[0]!.type} notification channel`);
 }
 
 /** Queues a real delivery, so the test exercises the same path as an alert. */
