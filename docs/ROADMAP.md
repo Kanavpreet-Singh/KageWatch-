@@ -39,5 +39,5 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Team invitations and member management
 - [x] Incident acknowledgement, notes and public updates
 - [x] Maintenance windows
-- [ ] REST API, API keys and status badges
+- [x] REST API, API keys and status badges
 - [ ] TLS certificate expiry

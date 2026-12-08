@@ -206,6 +206,41 @@ await step("schedule maintenance and end it early", async () => {
   await text("Recently finished").waitFor();
 });
 
+await step("manage a monitor through the REST API, then revoke the key", async () => {
+  await go("/app/api-keys");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Key name").fill("e2e");
+  await page.getByLabel("May").selectOption("write");
+  await button("Create key").click();
+  const key = await page.getByLabel("New API key").inputValue();
+  await shoot("api-keys");
+
+  const call = (path, init = {}) =>
+    fetch(`${base}/api/v1${path}`, { ...init, headers: { authorization: `Bearer ${key}` } });
+  const expect = async (response, status) => {
+    if (response.status !== status) throw new Error(`Expected ${status}, got ${response.status}`);
+    return status === 204 ? null : response.json();
+  };
+  const created = await expect(
+    await call("/monitors", { method: "POST", body: JSON.stringify({ name: "From API", url: `${base}/api/drill/steady` }) }),
+    200,
+  );
+  const id = created.data.id;
+  await expect(await call(`/monitors/${id}`, { method: "PATCH", body: '{"paused":true}' }), 200);
+  const listed = await expect(await call("/monitors"), 200);
+  if (listed.data[0]?.status !== "paused") throw new Error("The pause was not applied");
+  await expect(await call("/incidents?state=active"), 200);
+  await expect(await call(`/monitors/${id}`, { method: "DELETE" }), 204);
+
+  await button("Revoke").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click();
+  await text("Key revoked").waitFor();
+  await expect(await call("/monitors"), 401);
+
+  const badge = await fetch(`${base}/s/e2e-inc-${stamp}/badge.svg`);
+  if (!badge.headers.get("content-type")?.startsWith("image/svg+xml")) throw new Error("No badge");
+});
+
 await step("invite a teammate who joins as a viewer", async () => {
   await go("/app/team");
   await page.waitForLoadState("networkidle");

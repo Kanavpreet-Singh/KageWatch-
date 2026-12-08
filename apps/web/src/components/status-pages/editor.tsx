@@ -23,8 +23,11 @@ export function StatusPageEditor({
   id,
   initial,
   monitors,
+  origin,
 }: {
   id: string | null;
+  /** The public address of this deployment. */
+  origin: string;
   initial: StatusPageInput;
   monitors: { id: string; name: string }[];
 }) {
@@ -149,6 +152,17 @@ export function StatusPageEditor({
         )}
         {monitors.length === 0 && <p className="text-sm text-stone">Add a monitor first.</p>}
       </Panel>
+
+      {id && initial.published && (
+        <Panel title="Badge">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/s/${initial.slug}/badge.svg`} alt="Current status badge" height={20} />
+          <p className="mt-3 text-sm text-mist">Show your status in a README or a website footer:</p>
+          <pre className="mt-2 overflow-x-auto rounded-control border border-line bg-sumi p-3 font-mono text-xs">
+            {`[![status](${origin}/s/${initial.slug}/badge.svg)](${origin}/s/${initial.slug})`}
+          </pre>
+        </Panel>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">

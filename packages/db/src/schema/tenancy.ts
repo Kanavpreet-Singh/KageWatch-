@@ -45,3 +45,24 @@ export const invitations = pgTable(
   },
   (t) => [index().on(t.organizationId)],
 );
+
+export const apiKeyScope = pgEnum("api_key_scope", ["read", "write"]);
+
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    scope: apiKeyScope().notNull(),
+    /** SHA-256 of the key. Keys are 192 random bits, so a fast hash is enough. */
+    keyHash: text().notNull().unique(),
+    prefix: text().notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: timestamptz(),
+    revokedAt: timestamptz(),
+  },
+  (t) => [index().on(t.organizationId)],
+);

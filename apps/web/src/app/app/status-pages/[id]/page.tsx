@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { StatusPageEditor } from "@/components/status-pages/editor";
 import { PageHeader } from "@/components/ui/page";
+import { server } from "@/server";
 import { loadOr404 } from "@/server/load";
 import { listMonitors } from "@/server/services/monitors";
 import { getStatusPage } from "@/server/services/status-pages";
@@ -24,6 +25,7 @@ export default async function StatusPageEditPage({ params }: { params: Promise<{
       <StatusPageEditor
         key={id}
         id={existing?.id ?? null}
+        origin={server().env.appUrl}
         monitors={monitors.map((m) => ({ id: m.id, name: m.name }))}
         initial={
           existing

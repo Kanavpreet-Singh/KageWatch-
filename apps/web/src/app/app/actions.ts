@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action";
 import { ServiceError } from "@/server/services/actor";
+import * as apiKeys from "@/server/services/api-keys";
 import * as channels from "@/server/services/channels";
 import * as incidents from "@/server/services/incidents";
 import * as maintenance from "@/server/services/maintenance";
@@ -96,4 +97,11 @@ export async function scheduleWindowAction(input: unknown) {
 }
 export async function endWindowAction(id: string) {
   return run((v) => maintenance.endWindow(v, String(id)));
+}
+
+export async function createApiKeyAction(input: { name: string; scope: string }) {
+  return run((v) => apiKeys.createApiKey(v, input));
+}
+export async function revokeApiKeyAction(id: string) {
+  return run((v) => apiKeys.revokeApiKey(v, String(id)));
 }
