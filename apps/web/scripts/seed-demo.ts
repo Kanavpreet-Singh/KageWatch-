@@ -2,6 +2,7 @@
  * Creates (or repairs) the read-only demo workspace. Safe to run repeatedly.
  * It adds configuration only: all history comes from real checks.
  */
+import { randomBytes } from "node:crypto";
 import { encrypt } from "@kagewatch/core/crypto";
 import {
   createDatabase,
@@ -57,7 +58,7 @@ if (membership) {
       type: "webhook",
       name: "On-call webhook (drill sink)",
       configEncrypted: encrypt(
-        JSON.stringify({ type: "webhook", url: drill("hook"), secret: "demo-webhook-signing-secret" }),
+        JSON.stringify({ type: "webhook", url: drill("hook"), secret: randomBytes(24).toString("base64url") }),
         env.encryptionKey,
       ),
     });
