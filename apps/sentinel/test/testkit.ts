@@ -4,36 +4,14 @@ import type { AddressInfo } from "node:net";
 import type { ChannelConfig, ProbeResult } from "@kagewatch/core";
 import { encrypt } from "@kagewatch/core/crypto";
 import { monitors, notificationChannels, organizations } from "@kagewatch/db";
-import { migrateDatabase } from "@kagewatch/db/migrate";
 import { eq } from "drizzle-orm";
-import pg from "pg";
 import { pino } from "pino";
 import type { Config } from "../src/config";
 import { createContext, type DatabaseContext } from "../src/context";
 
-const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://kagewatch:kagewatch@localhost:54329/kagewatch";
+export { createTestDatabase } from "@kagewatch/db/testing";
 export const REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://localhost:63799";
 export const ENCRYPTION_KEY = randomBytes(32).toString("base64");
-
-async function admin(statement: string) {
-  const client = new pg.Client({ connectionString: DATABASE_URL });
-  await client.connect();
-  try {
-    await client.query(statement);
-  } finally {
-    await client.end();
-  }
-}
-
-/** A fresh, migrated database per test file. */
-export async function createTestDatabase() {
-  const name = `kw_test_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
-  await admin(`create database ${name}`);
-  const url = new URL(DATABASE_URL);
-  url.pathname = `/${name}`;
-  await migrateDatabase(url.href);
-  return { url: url.href, drop: () => admin(`drop database ${name} with (force)`) };
-}
 
 export function testConfig(databaseUrl: string, patch: Partial<Config> = {}): Config {
   return {
