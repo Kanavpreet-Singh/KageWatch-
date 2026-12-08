@@ -6,7 +6,8 @@ import { ServiceError } from "@/server/services/actor";
 import * as channels from "@/server/services/channels";
 import * as monitors from "@/server/services/monitors";
 import * as statusPages from "@/server/services/status-pages";
-import { requireViewer, type Viewer } from "@/server/session";
+import * as team from "@/server/services/team";
+import { rememberWorkspace, requireViewer, type Viewer } from "@/server/session";
 
 // Every argument here arrives from the network. The services validate input and
 // scope each query to the viewer's workspace and role.
@@ -57,4 +58,26 @@ export async function saveStatusPageAction(id: string | null, input: unknown) {
 }
 export async function deleteStatusPageAction(id: string) {
   return run((v) => statusPages.deleteStatusPage(v, String(id)));
+}
+
+export async function renameWorkspaceAction(name: string) {
+  return run((v) => team.renameWorkspace(v, name));
+}
+export async function createInvitationAction(role: string) {
+  return run((v) => team.createInvitation(v, role));
+}
+export async function revokeInvitationAction(id: string) {
+  return run((v) => team.revokeInvitation(v, String(id)));
+}
+export async function changeRoleAction(userId: string, role: string) {
+  return run((v) => team.changeRole(v, String(userId), role));
+}
+export async function removeMemberAction(userId: string) {
+  return run((v) => team.removeMember(v, String(userId)));
+}
+export async function switchWorkspaceAction(organizationId: string) {
+  return run(async (v) => {
+    if (!v.workspaces.some((w) => w.id === organizationId)) throw new ServiceError("Workspace not found", "not_found");
+    await rememberWorkspace(organizationId);
+  });
 }

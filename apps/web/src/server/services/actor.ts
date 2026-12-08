@@ -29,6 +29,10 @@ export function assertCanWrite(actor: Actor): void {
   }
 }
 
+export function assertOwner(actor: Actor): void {
+  if (actor.role !== "owner") throw new ServiceError("Only a workspace owner can do that", "forbidden");
+}
+
 export function notFound(what: string): never {
   // The same answer whether it is missing or belongs to another workspace.
   throw new ServiceError(`${what} not found`, "not_found");

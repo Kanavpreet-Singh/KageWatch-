@@ -1,6 +1,6 @@
 import { index, pgEnum, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { createdAt } from "./columns";
+import { createdAt, timestamptz } from "./columns";
 
 export const memberRole = pgEnum("member_role", ["owner", "editor", "viewer"]);
 
@@ -23,4 +23,25 @@ export const memberships = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.organizationId, t.userId] }), index().on(t.userId)],
+);
+
+/** A single-use link that adds whoever accepts it to a workspace. */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    role: memberRole().notNull(),
+    /** SHA-256 of the token. The token itself is shown once and never stored. */
+    tokenHash: text().notNull().unique(),
+    createdBy: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamptz().notNull(),
+    acceptedAt: timestamptz(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.organizationId)],
 );

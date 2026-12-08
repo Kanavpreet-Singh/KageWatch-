@@ -20,8 +20,18 @@ const signUpSchema = z.object({
   password: z.string().min(10, "Use at least 10 characters").max(128),
 });
 
-export function AuthForm({ mode, demoUnavailable = false }: { mode: "sign-in" | "sign-up"; demoUnavailable?: boolean }) {
+export function AuthForm({
+  mode,
+  demoUnavailable = false,
+  next = "/app",
+}: {
+  mode: "sign-in" | "sign-up";
+  demoUnavailable?: boolean;
+  /** Already checked by `safeNext` on the server. */
+  next?: string;
+}) {
   const signingUp = mode === "sign-up";
+  const carry = next === "/app" ? "" : `?next=${encodeURIComponent(next)}`;
   const router = useRouter();
   const [failure, setFailure] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -48,7 +58,7 @@ export function AuthForm({ mode, demoUnavailable = false }: { mode: "sign-in" | 
       return;
     }
     setLeaving(true);
-    router.push("/app");
+    router.push(next);
     router.refresh();
   });
 
@@ -95,7 +105,7 @@ export function AuthForm({ mode, demoUnavailable = false }: { mode: "sign-in" | 
 
       <p className="mt-6 text-sm text-mist">
         {signingUp ? "Already have an account? " : "New to KageWatch? "}
-        <Link href={signingUp ? "/sign-in" : "/sign-up"} className="text-washi underline underline-offset-4">
+        <Link href={`${signingUp ? "/sign-in" : "/sign-up"}${carry}`} className="text-washi underline underline-offset-4">
           {signingUp ? "Sign in" : "Create a workspace"}
         </Link>
       </p>

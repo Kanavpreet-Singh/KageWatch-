@@ -150,6 +150,38 @@ await step("delete the status page, channel and monitor", async () => {
   await page.waitForURL("**/app/monitors");
 });
 
+await step("invite a teammate who joins as a viewer", async () => {
+  await go("/app/team");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Join as").selectOption("viewer");
+  await button("Create link").click();
+  const link = await page.getByLabel("Invitation link").inputValue();
+
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const guest = await context.newPage();
+  guest.on("pageerror", (e) => problems.push(`${guest.url()}: ${e.message}`));
+  await guest.goto(link);
+  await guest.getByRole("link", { name: "Create an account to join" }).click();
+  await guest.waitForLoadState("networkidle");
+  await guest.getByLabel("Name").fill("Ren Sato");
+  await guest.getByLabel("Email").fill(`e2e-guest-${stamp}@example.com`);
+  await guest.getByLabel("Password").fill(`correct-horse-${stamp}`);
+  await guest.getByRole("button", { name: "Create workspace" }).click();
+  await guest.waitForURL("**/invite/**");
+  await guest.getByRole("button", { name: "Accept invitation" }).click();
+  await guest.waitForURL("**/app");
+  await guest.getByText("Mei's watchtower").filter({ visible: true }).first().waitFor();
+
+  await guest.goto(`${base}/app/team`);
+  await guest.getByText("You are a viewer here").waitFor();
+  await guest.goto(link);
+  await guest.getByText("This invitation cannot be used").waitFor();
+  await context.close();
+
+  await page.getByText("Ren Sato").waitFor({ timeout: 15_000 });
+  await shoot("team");
+});
+
 await step("sign out ends the session", async () => {
   await page.getByRole("button", { name: /sign out/i }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/app"));

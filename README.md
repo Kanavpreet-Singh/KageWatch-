@@ -15,7 +15,8 @@ KageWatch watches websites and APIs from several scouts, and raises an incident 
 - Alerts by email, Slack or signed webhook, with per-channel preferences, retries with backoff and a visible delivery history.
 - Uptime, response time and outage analytics over 1 hour to 90 days, per region.
 - Public status pages that show names you choose and never the URLs behind them.
-- Workspaces with owner, editor and viewer roles, and a read-only demo account.
+- Team workspaces with owner, editor and viewer roles, single-use invitation links and a workspace switcher.
+- A read-only demo account.
 
 ## The demo
 
@@ -99,8 +100,7 @@ KageWatch is not deployed publicly yet. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 - Checks are HTTP and HTTPS only. There are no TCP, DNS, certificate expiry or ping monitors.
 - Real multi-region monitoring needs scouts, or the small [probe function](apps/probe), hosted in those regions. The probe function has been exercised locally, not across continents.
-- A workspace has no invitations yet. New accounts get their own workspace as owner.
-- Accounts have no email verification or password reset.
+- Accounts have no email verification or password reset. Invitations are links you send yourself.
 - Percentiles beyond 24 hours are estimated from hourly latency histograms. Raw checks are kept for 7 days and rollups for 90.
 - Nothing outside KageWatch watches KageWatch. If the sentinel or Redis stops, checks stop, and only the Scouts page shows it.
 - There is no hosted error tracking. Services write structured logs.

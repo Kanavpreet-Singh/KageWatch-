@@ -8,6 +8,13 @@
       "when": 1796716281064,
       "tag": "0000_old_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796720534160,
+      "tag": "0001_melted_wilson_fisk",
+      "breakpoints": true
     }
   ]
 }

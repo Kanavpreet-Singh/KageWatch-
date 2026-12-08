@@ -1,11 +1,12 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import { Activity, BellRing, ChartSpline, Ellipsis, Flame, Globe, LayoutDashboard, LogOut, RadioTower } from "lucide-react";
+import { Activity, BellRing, ChartSpline, Ellipsis, Flame, Globe, LayoutDashboard, LogOut, RadioTower, Users } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { switchWorkspaceAction } from "@/app/app/actions";
 import { Crest, Logo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
@@ -20,6 +21,7 @@ const NAV = [
   { href: "/app/scouts", label: "Scouts", icon: RadioTower },
   { href: "/app/notifications", label: "Notifications", icon: BellRing },
   { href: "/app/status-pages", label: "Status pages", icon: Globe },
+  { href: "/app/team", label: "Team", icon: Users },
 ];
 
 const PRIMARY = NAV.slice(0, 4);
@@ -73,6 +75,34 @@ function NavList({ activeIncidents, onNavigate, id }: { activeIncidents: number;
   );
 }
 
+type Workspaces = { current: string; all: { id: string; name: string }[] };
+
+/** Only shown to people who belong to more than one workspace. */
+function WorkspaceSwitcher({ workspaces }: { workspaces: Workspaces }) {
+  const router = useRouter();
+  if (workspaces.all.length < 2) return null;
+  return (
+    <label className="mb-3 block px-1">
+      <span className="mb-1 block text-xs text-stone">Workspace</span>
+      <select
+        value={workspaces.current}
+        onChange={async (e) => {
+          await switchWorkspaceAction(e.target.value);
+          router.push("/app");
+          router.refresh();
+        }}
+        className="h-9 w-full rounded-control border border-line bg-sumi px-2 text-sm"
+      >
+        {workspaces.all.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function Account({ name, workspace }: { name: string; workspace: string }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
@@ -109,12 +139,14 @@ export function AppShell({
   workspace,
   isDemo,
   activeIncidents,
+  workspaces,
   children,
 }: {
   user: string;
   workspace: string;
   isDemo: boolean;
   activeIncidents: number;
+  workspaces: Workspaces;
   children: ReactNode;
 }) {
   const path = usePathname();
@@ -136,6 +168,7 @@ export function AppShell({
         <nav aria-label="Main" className="flex-1 overflow-y-auto">
           <NavList activeIncidents={activeIncidents} id="nav-desktop" />
         </nav>
+        <WorkspaceSwitcher workspaces={workspaces} />
         <Account name={user} workspace={workspace} />
       </aside>
 
@@ -193,6 +226,7 @@ export function AppShell({
         <nav aria-label="All sections" className="flex-1">
           <NavList activeIncidents={activeIncidents} id="nav-drawer" onNavigate={() => setMenu(false)} />
         </nav>
+        <WorkspaceSwitcher workspaces={workspaces} />
         <Account name={user} workspace={workspace} />
       </Dialog>
     </div>

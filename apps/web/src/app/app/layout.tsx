@@ -14,6 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       user={viewer.user.name}
       workspace={viewer.organizationName}
       isDemo={viewer.isDemo}
+      workspaces={{ current: viewer.organizationId, all: viewer.workspaces }}
       activeIncidents={await activeIncidentCount(viewer)}
     >
       <LiveRefresh />
