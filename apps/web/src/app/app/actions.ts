@@ -7,6 +7,7 @@ import * as apiKeys from "@/server/services/api-keys";
 import * as channels from "@/server/services/channels";
 import * as heartbeats from "@/server/services/heartbeats";
 import * as incidents from "@/server/services/incidents";
+import * as objectives from "@/server/services/objectives";
 import * as maintenance from "@/server/services/maintenance";
 import * as monitors from "@/server/services/monitors";
 import * as statusPages from "@/server/services/status-pages";
@@ -112,4 +113,8 @@ export async function createHeartbeatAction(input: unknown) {
 }
 export async function updateHeartbeatAction(id: string, input: unknown) {
   return run((v) => heartbeats.updateHeartbeat(v, String(id), input));
+}
+
+export async function setObjectiveAction(id: string, target: number | null) {
+  return run((v) => objectives.setObjective(v, String(id), target === null ? null : Number(target)));
 }

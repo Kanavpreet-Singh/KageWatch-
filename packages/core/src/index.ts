@@ -10,3 +10,4 @@ export * from "./latency";
 export * from "./backoff";
 export * from "./channels";
 export * from "./certificate";
+export * from "./objective";

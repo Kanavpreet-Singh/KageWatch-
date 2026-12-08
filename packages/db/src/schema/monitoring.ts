@@ -80,6 +80,9 @@ export const monitors = pgTable(
     lastCheckedAt: timestamptz(),
     lastSuccessAt: timestamptz(),
     lastLatencyMs: integer(),
+    /** Uptime objective as a percentage, or null for none. */
+    sloTarget: doublePrecision(),
+
     // Heartbeat monitors only.
     pingTokenHash: text().unique(),
     pingTokenEncrypted: text(),

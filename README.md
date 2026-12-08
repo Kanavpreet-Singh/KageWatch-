@@ -16,6 +16,7 @@ KageWatch watches websites and APIs from several scouts, and raises an incident 
 - Quorum across regions, confirmation before alerting, and confirmation again before resolving.
 - Alerts by email, Slack or signed webhook, with per-channel preferences, retries with backoff and a visible delivery history.
 - Uptime, response time and outage analytics over 1 hour to 90 days, per region.
+- Uptime objectives with a 30-day error budget, and CSV export of hourly availability.
 - Incident response: acknowledge to stop delayed alerts, add private notes, or publish updates to status pages.
 - Maintenance windows: planned work is announced on status pages and raises no alerts or lost uptime.
 - Public status pages that show names you choose and never the URLs behind them, with an embeddable status badge.

@@ -10,6 +10,7 @@ import { RegionTable } from "@/components/charts/region-table";
 import { IncidentList } from "@/components/incidents/incident-list";
 import { HeartbeatDetail } from "@/components/monitors/heartbeat-detail";
 import { MonitorActions } from "@/components/monitors/monitor-actions";
+import { ObjectivePanel } from "@/components/monitors/objective-panel";
 import { Lantern, StatusLabel } from "@/components/status/status";
 import { UptimeBars } from "@/components/status/uptime-bars";
 import { EmptyState, Panel, StatStrip } from "@/components/ui/page";
@@ -20,6 +21,7 @@ import { availability, latency, uptimeRatio } from "@/server/services/analytics"
 import { pingToken } from "@/server/services/heartbeats";
 import { listIncidents } from "@/server/services/incidents";
 import { getMonitor } from "@/server/services/monitors";
+import { objective } from "@/server/services/objectives";
 import { RANGES, parseRange } from "@/server/services/ranges";
 import { requireViewer } from "@/server/session";
 
@@ -53,7 +55,7 @@ export default async function MonitorPage({ params, searchParams }: Props) {
     );
   }
 
-  const [history, timing, incidents, recent] = await Promise.all([
+  const [history, timing, incidents, recent, goal] = await Promise.all([
     availability(viewer, range, [monitor.id]),
     latency(viewer, range, [monitor.id]),
     listIncidents(viewer, { monitorId: monitor.id, limit: 5 }),
@@ -63,6 +65,7 @@ export default async function MonitorPage({ params, searchParams }: Props) {
       .where(eq(checkResults.monitorId, monitor.id))
       .orderBy(desc(checkResults.checkedAt))
       .limit(24),
+    objective(viewer, monitor.id),
   ]);
 
   const slots = history.get(monitor.id) ?? [];
@@ -117,7 +120,10 @@ export default async function MonitorPage({ params, searchParams }: Props) {
         ]}
       />
 
-      <div className="mt-6 mb-3 flex justify-end">
+      <div className="mt-6 mb-3 flex flex-wrap items-center justify-end gap-3">
+        <a href={`/app/monitors/${monitor.id}/export`} download className="text-sm text-stone hover:text-washi">
+          Export CSV
+        </a>
         <RangePicker value={range} />
       </div>
 
@@ -125,6 +131,7 @@ export default async function MonitorPage({ params, searchParams }: Props) {
         <Panel title="Availability">
           <UptimeBars slots={compactSlots(slots, 90)} />
         </Panel>
+        <ObjectivePanel id={monitor.id} objective={goal} canWrite={viewer.role !== "viewer"} />
         <Panel title="Response time by region">
           <LatencyChart points={timing.points} regions={monitor.regions} daily={RANGES[range].bucketSeconds >= 21_600} />
         </Panel>

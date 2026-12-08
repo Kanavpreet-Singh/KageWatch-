@@ -1,6 +1,7 @@
 // Drives the real UI through every write flow. Needs the web app and a sentinel running.
 //   node scripts/e2e.mjs [baseUrl] [screenshotDir]
 // It signs up a throwaway account and removes what it created, except the account.
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const [base = "http://localhost:3000", shots] = process.argv.slice(2);
@@ -76,6 +77,16 @@ await step("create a monitor and receive its first check", async () => {
   await button("Add monitor").click();
   await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
   await eventually("Operational");
+});
+
+await step("set an uptime objective and export the history", async () => {
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Uptime objective").selectOption("99.9");
+  await page.getByText("Downtime allowed").waitFor();
+  await shoot("objective");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Export CSV" }).click()]);
+  const csv = await readFile(await download.path(), "utf8");
+  if (!csv.startsWith("hour_utc,checks,down")) throw new Error(`Unexpected export: ${csv.slice(0, 80)}`);
 });
 
 await step("edit it", async () => {
