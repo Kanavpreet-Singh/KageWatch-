@@ -6,6 +6,8 @@
 
 KageWatch watches websites and APIs from several scouts, and raises an incident only when they agree, more than once, that something is wrong. It is a distributed uptime monitor with a dashboard, an incident timeline, email, Slack and webhook alerts, and public status pages.
 
+**Live:** [kage-watch-iota.vercel.app](https://kage-watch-iota.vercel.app), or go straight to the [read-only demo](https://kage-watch-iota.vercel.app/demo).
+
 *Kage* means shadow: the sentinel that keeps watch while nobody is looking.
 
 ## What it does
@@ -102,7 +104,7 @@ The tests cover the verdict and incident rules, the SSRF guard, cross-workspace 
 
 ## Deployment
 
-KageWatch is not deployed publicly yet. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes the free-tier plan and what each part needs.
+The public instance runs on free tiers: the web app on Vercel, PostgreSQL on Supabase, Redis on Redis Cloud and the sentinel on Render. It checks from one region, Singapore. The browser test suite has been run against it. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes the setup and its traps.
 
 ## Limitations
 

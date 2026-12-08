@@ -32,7 +32,7 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Integration tests against PostgreSQL and Redis
 - [x] Incident lifecycle and worker-crash demonstrations
 - [x] CI
-- [ ] Deployment
+- [x] Deployment
 - [x] README
 
 ## Extensions

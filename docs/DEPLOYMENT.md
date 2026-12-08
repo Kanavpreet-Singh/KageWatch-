@@ -1,43 +1,72 @@
 # Deployment
 
-This is the plan for running KageWatch on free tiers. **It has not been carried out or verified yet.** Free plans change, so check each provider's current terms.
+How the public instance at https://kage-watch-iota.vercel.app runs on free tiers. Free plans change, so check each provider's current terms.
 
 | Part | Where | What to know |
 | --- | --- | --- |
-| Web | Vercel (Hobby) | Project root `apps/web` |
-| PostgreSQL | Supabase (free) | Pauses after a week without activity |
+| Web | Vercel (Hobby), root `apps/web` | Function region is set in `apps/web/vercel.json` |
+| PostgreSQL | Supabase (free), Tokyo | Pauses after a week without activity |
 | Redis | Redis Cloud (free, 30 MB) | The eviction policy must be `noeviction` |
-| Sentinel | Render (free web service, Docker) | Sleeps after 15 minutes without inbound requests |
+| Sentinel | Render (free web service, Docker), Singapore | Sleeps after 15 minutes without inbound requests |
+
+Keep the web app and sentinel near the database. If you choose another database region, change `apps/web/vercel.json` and the sentinel's region to match.
 
 ## Secrets
 
-Generate these once and give the same values to the web app and the sentinel.
+Generate these once.
 
 ```bash
-openssl rand -base64 32   # ENCRYPTION_KEY
-openssl rand -hex 32      # BETTER_AUTH_SECRET (web only)
+openssl rand -base64 32   # ENCRYPTION_KEY, the same for web and sentinel
+openssl rand -hex 32      # BETTER_AUTH_SECRET, web only
 ```
 
-## Order
+## Database
 
-1. Create the database and Redis instance and note both connection strings.
-2. Apply the schema from your machine: `DATABASE_URL=... pnpm db:migrate`.
-3. Deploy the web app with `DATABASE_URL`, `ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (its public address) and `DEMO_PASSWORD`.
-4. Seed the demo, with the same variables set locally: `pnpm seed:demo`.
-5. Deploy the sentinel from `apps/sentinel/Dockerfile` (build context: repository root) with `DATABASE_URL`, `REDIS_URL`, `ENCRYPTION_KEY`, `APP_URL` and `SCOUT_REGIONS`. Set the health check path to `/health`. Email alerts also need `SMTP_URL` and `MAIL_FROM`.
-6. Point a free external pinger at the sentinel's `/health` so it does not sleep.
-7. Verify: `node scripts/e2e.mjs https://your-app.example`.
+Use Supabase's pooler addresses, because the direct one needs IPv6: the session pooler (port 5432) for migrations and the sentinel, the transaction pooler (port 6543) for Vercel. Append `?uselibpqcompat=true&sslmode=require` to both, and URL-encode special characters in the password.
+
+Apply the schema from your machine with `DATABASE_URL=... pnpm db:migrate`.
+
+**Then close Supabase's public API to these tables.** By default its public roles are granted access to every table in `public`, and the migrations do not enable row level security, so accounts and sessions would be readable with the project's publishable key. KageWatch never uses that API. Turn it off in the project settings, and revoke the grants as well:
+
+```sql
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+```
+
+## Web
+
+Deploy with `DATABASE_URL`, `ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `DEMO_PASSWORD` and `BETTER_AUTH_URL` (the public address, without a trailing slash).
+
+Seed the demo from your machine with the same variables and `SCOUT_REGIONS`: `pnpm seed:demo`. The demo's monitors use exactly those regions.
+
+## Sentinel
+
+Build `apps/sentinel/Dockerfile` with the repository root as context. Set `DATABASE_URL`, `REDIS_URL`, `ENCRYPTION_KEY`, `APP_URL` and `SCOUT_REGIONS`, and the health check path `/health`.
+
+Point a free external pinger at `/health` every few minutes so the service does not sleep. While it sleeps, nothing is checked.
+
+Email alerts also need `SMTP_URL` and `MAIL_FROM`. Some free hosts block the usual SMTP ports, so you may need a provider that accepts port 2525.
 
 Leave `PROBE_ALLOW_PRIVATE_HOSTS` unset. The sentinel refuses to start in production with it.
 
-## Regions
+## Verify
 
-The sentinel's own checks leave from wherever it is hosted. Setting `SCOUT_REGIONS=iad,fra,sin` on one host gives three labels and one location, so set only the region you are actually in.
+```bash
+node scripts/e2e.mjs https://your-app.example
+```
+
+It signs up a throwaway account and removes what it creates, apart from the account.
+
+## More regions
+
+The sentinel's own checks leave from wherever it is hosted. Naming several regions in `SCOUT_REGIONS` on one host gives several labels and one location, so name only the region you are in.
 
 To check from somewhere else, deploy `apps/probe` as a separate project in that region with `PROBE_SHARED_SECRET` (32 characters or more), then give the sentinel the same secret and:
 
 ```
-REMOTE_PROBE_URLS=fra=https://your-probe-fra.example/api/probe,sin=https://your-probe-sin.example/api/probe
+REMOTE_PROBE_URLS=fra=https://your-probe-fra.example/api/probe,iad=https://your-probe-iad.example/api/probe
 ```
 
 Add those regions to `SCOUT_REGIONS` as well.
