@@ -34,6 +34,15 @@ async function findRow(actor: Actor, id: string): Promise<Row> {
   return row ?? notFound("Monitor");
 }
 
+/** Just enough to find a monitor by name, without reading its configuration. */
+export async function monitorNames(actor: Actor) {
+  return actor.db
+    .select({ id: monitors.id, name: monitors.name })
+    .from(monitors)
+    .where(eq(monitors.organizationId, actor.organizationId))
+    .orderBy(monitors.name);
+}
+
 export async function listMonitors(actor: Actor): Promise<MonitorView[]> {
   const rows = await actor.db
     .select()

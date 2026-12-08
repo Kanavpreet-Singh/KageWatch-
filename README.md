@@ -23,6 +23,7 @@ KageWatch watches websites and APIs from several scouts, and raises an incident 
 - An activity log of what people and API keys changed.
 - A REST API with hashed, scoped, revocable and rate-limited keys.
 - Team workspaces with owner, editor and viewer roles, single-use invitation links and a workspace switcher.
+- A Ctrl+K palette to jump to any page or monitor.
 - A read-only demo account.
 
 ## The demo

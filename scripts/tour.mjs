@@ -58,6 +58,8 @@ for (const [path, name] of [
   ["/app/maintenance", "maintenance"],
   ["/app/team", "team"],
   ["/app/api-keys", "api-keys"],
+  ["/app/activity", "activity"],
+  ["/app/monitors/heartbeat", "heartbeat-new"],
   ["/s/demo", "status-page"],
 ]) {
   await go(path);

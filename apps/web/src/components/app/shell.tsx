@@ -1,12 +1,13 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import { Activity, BellRing, ChartSpline, Ellipsis, Flame, Globe, History, KeyRound, LayoutDashboard, LogOut, RadioTower, Users, Wrench } from "lucide-react";
+import { Activity, BellRing, ChartSpline, Ellipsis, Flame, Globe, History, KeyRound, LayoutDashboard, LogOut, RadioTower, Search, Users, Wrench } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { switchWorkspaceAction } from "@/app/app/actions";
+import { CommandPalette, type Command } from "@/components/app/command-palette";
 import { Crest, Logo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
@@ -143,6 +144,8 @@ export function AppShell({
   isDemo,
   activeIncidents,
   workspaces,
+  monitors,
+  canWrite,
   children,
 }: {
   user: string;
@@ -150,10 +153,23 @@ export function AppShell({
   isDemo: boolean;
   activeIncidents: number;
   workspaces: Workspaces;
+  monitors: { id: string; name: string }[];
+  canWrite: boolean;
   children: ReactNode;
 }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
+  const commands: Command[] = [
+    ...NAV.map(({ href, label }) => ({ href, label, hint: "Page" })),
+    ...(canWrite
+      ? [
+          { href: "/app/monitors/new", label: "Add a monitor", hint: "Action" },
+          { href: "/app/monitors/heartbeat", label: "Add a heartbeat", hint: "Action" },
+        ]
+      : []),
+    ...monitors.map((m) => ({ href: `/app/monitors/${m.id}`, label: m.name, hint: "Monitor" })),
+  ];
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -165,9 +181,19 @@ export function AppShell({
       </a>
 
       <aside className="sticky top-0 hidden h-svh flex-col border-r border-line bg-night/60 px-3 py-5 lg:flex">
-        <Link href="/app" className="mb-8 px-2">
+        <Link href="/app" className="mb-5 px-2">
           <Logo />
         </Link>
+        <button
+          type="button"
+          onClick={() => setSearch(true)}
+          aria-keyshortcuts="Control+K Meta+K"
+          className="mb-4 flex h-9 items-center gap-3 rounded-control border border-line px-3 text-sm text-stone transition-colors hover:text-washi"
+        >
+          <Search className="size-4" aria-hidden />
+          Jump to
+          <kbd className="ml-auto font-sans text-xs">Ctrl K</kbd>
+        </button>
         <nav aria-label="Main" className="flex-1 overflow-y-auto">
           <NavList activeIncidents={activeIncidents} id="nav-desktop" />
         </nav>
@@ -181,6 +207,9 @@ export function AppShell({
             <Crest className="size-7" />
             <span className="max-w-[60vw] truncate font-display font-bold">{workspace}</span>
           </Link>
+          <button type="button" onClick={() => setSearch(true)} aria-label="Search" className="grid size-10 place-items-center text-stone">
+            <Search className="size-5" />
+          </button>
         </header>
 
         {isDemo && (
@@ -224,6 +253,8 @@ export function AppShell({
           More
         </button>
       </nav>
+
+      <CommandPalette open={search} onOpenChange={setSearch} commands={commands} />
 
       <Dialog open={menu} onOpenChange={setMenu} title="Menu" side>
         <nav aria-label="All sections" className="flex-1">

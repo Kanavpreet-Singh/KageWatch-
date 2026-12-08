@@ -89,6 +89,18 @@ await step("set an uptime objective and export the history", async () => {
   if (!csv.startsWith("hour_utc,checks,down")) throw new Error(`Unexpected export: ${csv.slice(0, 80)}`);
 });
 
+await step("jump to the monitor from the keyboard", async () => {
+  await go("/app");
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Control+K");
+  const input = page.getByRole("combobox", { name: "Search pages and monitors" });
+  await input.fill("drill ste");
+  await page.getByRole("option", { name: /Drill steady/ }).waitFor();
+  await shoot("palette");
+  await input.press("Enter");
+  await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
+});
+
 await step("edit it", async () => {
   await page.getByRole("link", { name: "Edit" }).click();
   await page.waitForURL("**/edit");
