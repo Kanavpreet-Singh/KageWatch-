@@ -25,3 +25,20 @@ export function formatInterval(seconds: number): string {
   if (seconds < 3600) return seconds === 60 ? "1 minute" : `${seconds / 60} minutes`;
   return seconds === 3600 ? "1 hour" : `${seconds / 3600} hours`;
 }
+
+/** Merges neighbouring availability slots so a row of bars stays legible. */
+export function compactSlots<T extends { bucket: number; rounds: number; downRounds: number; degradedRounds: number }>(
+  slots: T[],
+  target: number,
+) {
+  const size = Math.max(1, Math.ceil(slots.length / target));
+  return Array.from({ length: Math.ceil(slots.length / size) }, (_, i) => {
+    const group = slots.slice(i * size, (i + 1) * size);
+    return {
+      bucket: group[0]!.bucket,
+      rounds: group.reduce((n, s) => n + s.rounds, 0),
+      downRounds: group.reduce((n, s) => n + s.downRounds, 0),
+      degradedRounds: group.reduce((n, s) => n + s.degradedRounds, 0),
+    };
+  });
+}

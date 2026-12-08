@@ -1,0 +1,60 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { ActionResult } from "@/lib/action";
+import { ServiceError } from "@/server/services/actor";
+import * as channels from "@/server/services/channels";
+import * as monitors from "@/server/services/monitors";
+import * as statusPages from "@/server/services/status-pages";
+import { requireViewer, type Viewer } from "@/server/session";
+
+// Every argument here arrives from the network. The services validate input and
+// scope each query to the viewer's workspace and role.
+async function run<T>(work: (viewer: Viewer) => Promise<T>): Promise<ActionResult<T>> {
+  const viewer = await requireViewer();
+  try {
+    const data = await work(viewer);
+    revalidatePath("/app", "layout");
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof ServiceError) return { ok: false, error: error.message, fields: error.fields };
+    console.error("action failed", (error as Error).message);
+    return { ok: false, error: "Something went wrong. Try again.", fields: {} };
+  }
+}
+
+export async function createMonitorAction(input: unknown) {
+  return run((v) => monitors.createMonitor(v, input));
+}
+export async function updateMonitorAction(id: string, version: number, input: unknown) {
+  return run((v) => monitors.updateMonitor(v, String(id), Number(version), input));
+}
+export async function setPausedAction(id: string, paused: boolean) {
+  return run((v) => monitors.setPaused(v, String(id), paused === true));
+}
+export async function checkNowAction(id: string) {
+  return run((v) => monitors.checkNow(v, String(id)));
+}
+export async function deleteMonitorAction(id: string) {
+  return run((v) => monitors.deleteMonitor(v, String(id)));
+}
+
+export async function createChannelAction(input: { config: unknown; preferences: unknown }) {
+  return run((v) => channels.createChannel(v, input));
+}
+export async function updateChannelAction(id: string, preferences: unknown) {
+  return run((v) => channels.updateChannel(v, String(id), preferences));
+}
+export async function deleteChannelAction(id: string) {
+  return run((v) => channels.deleteChannel(v, String(id)));
+}
+export async function testChannelAction(id: string) {
+  return run((v) => channels.sendTest(v, String(id)));
+}
+
+export async function saveStatusPageAction(id: string | null, input: unknown) {
+  return run((v) => statusPages.saveStatusPage(v, id === null ? null : String(id), input));
+}
+export async function deleteStatusPageAction(id: string) {
+  return run((v) => statusPages.deleteStatusPage(v, String(id)));
+}
