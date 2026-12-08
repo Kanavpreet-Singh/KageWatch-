@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/test
+**/*.log
+.env
+.env.*
+.git
+docs
+scripts
