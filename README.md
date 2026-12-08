@@ -104,6 +104,8 @@ The tests cover the verdict and incident rules, the SSRF guard, cross-workspace 
 
 ## Deployment
 
+KageWatch is live at https://kage-watch-iota.vercel.app, with a [read-only demo](https://kage-watch-iota.vercel.app/demo).
+
 The public instance runs on free tiers: the web app on Vercel, PostgreSQL on Supabase, Redis on Redis Cloud and the sentinel on Render. It checks from one region, Singapore. The browser test suite has been run against it. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes the setup and its traps.
 
 ## Limitations
@@ -114,3 +116,27 @@ The public instance runs on free tiers: the web app on Vercel, PostgreSQL on Sup
 - Percentiles beyond 24 hours are estimated from hourly latency histograms. Raw checks are kept for 7 days and rollups for 90.
 - Nothing outside KageWatch watches KageWatch. If the sentinel or Redis stops, checks stop, and only the Scouts page shows it.
 - There is no hosted error tracking. Services write structured logs.
+
+## Screenshots
+
+Taken from the live demo while the payments drill was failing.
+
+### Landing page
+
+![Landing page](docs/screenshots/landing.png)
+
+### Overview during a drill outage
+
+![Overview during a drill outage](docs/screenshots/dashboard.png)
+
+### An incident, from first failed check to alert
+
+![An incident, from first failed check to alert](docs/screenshots/incident-detail.png)
+
+### A monitor
+
+![A monitor](docs/screenshots/monitor-detail.png)
+
+### Public status page
+
+![Public status page](docs/screenshots/status-page.png)
