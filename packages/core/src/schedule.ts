@@ -2,7 +2,7 @@
 export const CONFIRMATION_DELAY_MS = 10_000;
 
 /** Time a round may stay open beyond the request timeout before it is closed. */
-export const ROUND_GRACE_MS = 15_000;
+export const ROUND_GRACE_MS = 20_000;
 
 /**
  * The next slot after `now`, keeping the monitor's phase. Missed slots are

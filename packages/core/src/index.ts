@@ -8,3 +8,4 @@ export * from "./monitor-input";
 export * from "./probe-contract";
 export * from "./latency";
 export * from "./backoff";
+export * from "./channels";

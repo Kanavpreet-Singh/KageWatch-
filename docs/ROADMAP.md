@@ -14,10 +14,10 @@ A running record of what is done and what is left. An item is ticked only after 
 - [ ] Dashboard shell
 
 ## Monitoring core
-- [ ] SSRF-safe probe
-- [ ] Scheduler, scouts, evaluator
-- [ ] Incident lifecycle
-- [ ] Notifications
+- [x] SSRF-safe probe
+- [x] Scheduler, scouts, evaluator
+- [x] Incident lifecycle
+- [x] Notifications
 
 ## Product
 - [ ] Authentication, workspaces, roles
@@ -29,8 +29,8 @@ A running record of what is done and what is left. An item is ticked only after 
 - [ ] Public status pages
 
 ## Hardening and release
-- [ ] Integration tests against PostgreSQL and Redis
-- [ ] Incident lifecycle and worker-crash demonstrations
+- [x] Integration tests against PostgreSQL and Redis
+- [x] Incident lifecycle and worker-crash demonstrations
 - [ ] CI
 - [ ] Deployment
 - [ ] README with screenshots

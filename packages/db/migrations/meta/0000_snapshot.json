@@ -1,5 +1,5 @@
 {
-  "id": "caef2d33-7a38-49b2-b770-8ee93a374679",
+  "id": "af130e39-2cea-419c-967a-c3202026f5ef",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1025,6 +1025,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "failing_since": {
+          "name": "failing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "next_check_at": {
           "name": "next_check_at",
@@ -2194,7 +2200,8 @@
       "values": [
         "pending",
         "sent",
-        "failed"
+        "failed",
+        "cancelled"
       ]
     }
   },

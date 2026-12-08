@@ -72,6 +72,8 @@ export const monitors = pgTable(
     status: monitorStatus().notNull().default("pending"),
     consecutiveFailures: integer().notNull().default(0),
     consecutiveSuccesses: integer().notNull().default(0),
+    /** Scheduled time of the first round in the current run of failures. */
+    failingSince: timestamptz(),
     nextCheckAt: timestamptz().notNull().defaultNow(),
     lastCheckedAt: timestamptz(),
     lastSuccessAt: timestamptz(),

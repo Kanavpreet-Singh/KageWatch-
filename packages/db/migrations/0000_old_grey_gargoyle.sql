@@ -2,7 +2,7 @@ CREATE TYPE "public"."member_role" AS ENUM('owner', 'editor', 'viewer');--> stat
 CREATE TYPE "public"."monitor_status" AS ENUM('pending', 'up', 'degraded', 'down');--> statement-breakpoint
 CREATE TYPE "public"."round_verdict" AS ENUM('up', 'degraded', 'down', 'inconclusive');--> statement-breakpoint
 CREATE TYPE "public"."channel_type" AS ENUM('email', 'slack', 'webhook');--> statement-breakpoint
-CREATE TYPE "public"."delivery_status" AS ENUM('pending', 'sent', 'failed');--> statement-breakpoint
+CREATE TYPE "public"."delivery_status" AS ENUM('pending', 'sent', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TABLE "account" (
 	"id" text PRIMARY KEY NOT NULL,
 	"user_id" text NOT NULL,
@@ -124,6 +124,7 @@ CREATE TABLE "monitors" (
 	"status" "monitor_status" DEFAULT 'pending' NOT NULL,
 	"consecutive_failures" integer DEFAULT 0 NOT NULL,
 	"consecutive_successes" integer DEFAULT 0 NOT NULL,
+	"failing_since" timestamp with time zone,
 	"next_check_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_checked_at" timestamp with time zone,
 	"last_success_at" timestamp with time zone,

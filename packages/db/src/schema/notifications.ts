@@ -5,7 +5,7 @@ import { incidents } from "./incidents";
 import { organizations } from "./tenancy";
 
 export const channelType = pgEnum("channel_type", ["email", "slack", "webhook"]);
-export const deliveryStatus = pgEnum("delivery_status", ["pending", "sent", "failed"]);
+export const deliveryStatus = pgEnum("delivery_status", ["pending", "sent", "failed", "cancelled"]);
 export type DeliveryEvent = "down" | "recovery" | "test";
 
 export const notificationChannels = pgTable(
