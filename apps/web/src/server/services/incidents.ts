@@ -1,6 +1,16 @@
-import { checkResults, incidentEvents, incidents, monitors, notificationChannels, notificationDeliveries } from "@kagewatch/db";
-import { and, asc, desc, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
-import { isUuid, notFound, type Actor } from "./actor";
+import {
+  checkResults,
+  incidentEvents,
+  incidents,
+  monitors,
+  notificationChannels,
+  notificationDeliveries,
+  user,
+} from "@kagewatch/db";
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lte } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { ServiceError, assertCanWrite, enforceRateLimit, isUuid, notFound, type Actor } from "./actor";
 
 const columns = {
   id: incidents.id,
@@ -12,6 +22,7 @@ const columns = {
   resolvedAt: incidents.resolvedAt,
   causeKind: incidents.causeKind,
   causeSummary: incidents.causeSummary,
+  acknowledgedAt: incidents.acknowledgedAt,
 };
 
 export type IncidentSummary = Awaited<ReturnType<typeof listIncidents>>[number];
@@ -84,4 +95,78 @@ export async function getIncident(actor: Actor, id: string) {
   ]);
 
   return { incident, events, results: results.reverse(), deliveries };
+}
+
+const owned = (actor: Actor, id: string) => {
+  if (!isUuid(id)) notFound("Incident");
+  return and(eq(incidents.id, id), eq(incidents.organizationId, actor.organizationId));
+};
+
+async function authorName(actor: Actor): Promise<string> {
+  const [row] = await actor.db.select({ name: user.name }).from(user).where(eq(user.id, actor.userId));
+  return row?.name ?? "A team member";
+}
+
+/**
+ * Says "someone is on it". Alerts still waiting out a channel's delay have not
+ * escalated yet, so they are cancelled.
+ */
+export async function acknowledgeIncident(actor: Actor, id: string): Promise<void> {
+  assertCanWrite(actor);
+  const where = owned(actor, id);
+  const by = await authorName(actor);
+
+  await actor.db.transaction(async (tx) => {
+    const now = new Date();
+    const [acknowledged] = await tx
+      .update(incidents)
+      .set({ acknowledgedAt: now, acknowledgedBy: actor.userId })
+      .where(and(where, isNull(incidents.acknowledgedAt), isNull(incidents.resolvedAt)))
+      .returning({ id: incidents.id });
+    if (!acknowledged) {
+      const [existing] = await tx.select().from(incidents).where(where);
+      if (!existing) notFound("Incident");
+      throw new ServiceError(
+        existing.resolvedAt ? "This incident is already resolved" : "Someone has already acknowledged it",
+        "conflict",
+      );
+    }
+
+    await tx
+      .update(notificationDeliveries)
+      .set({ status: "cancelled" })
+      .where(
+        and(
+          eq(notificationDeliveries.incidentId, id),
+          eq(notificationDeliveries.event, "down"),
+          eq(notificationDeliveries.status, "pending"),
+          eq(notificationDeliveries.attempts, 0),
+          gt(notificationDeliveries.nextAttemptAt, now),
+        ),
+      );
+    await tx.insert(incidentEvents).values({ incidentId: id, type: "acknowledged", at: now, dedupeKey: "acknowledged", data: { by } });
+  });
+}
+
+const noteSchema = z.object({
+  message: z.string().trim().min(1, "Write something first").max(1000, "Keep it under 1000 characters"),
+  public: z.boolean(),
+});
+
+export async function addIncidentNote(actor: Actor, id: string, input: unknown): Promise<void> {
+  assertCanWrite(actor);
+  const parsed = noteSchema.safeParse(input);
+  if (!parsed.success) throw new ServiceError(parsed.error.issues[0]!.message, "invalid");
+
+  const [incident] = await actor.db.select({ id: incidents.id }).from(incidents).where(owned(actor, id));
+  if (!incident) notFound("Incident");
+  await enforceRateLimit(actor, "incident.note", 30, 600);
+
+  await actor.db.insert(incidentEvents).values({
+    incidentId: id,
+    type: parsed.data.public ? "update" : "note",
+    at: new Date(),
+    dedupeKey: `note:${randomUUID()}`,
+    data: { message: parsed.data.message, by: await authorName(actor) },
+  });
 }

@@ -1,4 +1,12 @@
-import { incidents, monitors, roundRollups, statusPageComponents, statusPages, type Database } from "@kagewatch/db";
+import {
+  incidentEvents,
+  incidents,
+  monitors,
+  roundRollups,
+  statusPageComponents,
+  statusPages,
+  type Database,
+} from "@kagewatch/db";
 import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, isUuid, notFound, type Actor } from "./actor";
@@ -160,6 +168,23 @@ export async function getPublicStatus(db: Database, slug: string) {
         .limit(50)
     : [];
 
+  // Only entries written for the public. Authors are not named.
+  const updates = outages.length
+    ? await db
+        .select({ incidentId: incidentEvents.incidentId, at: incidentEvents.at, data: incidentEvents.data })
+        .from(incidentEvents)
+        .where(
+          and(
+            inArray(
+              incidentEvents.incidentId,
+              outages.map((o) => o.id),
+            ),
+            eq(incidentEvents.type, "update"),
+          ),
+        )
+        .orderBy(desc(incidentEvents.at))
+    : [];
+
   return {
     title: page.title,
     description: page.description,
@@ -183,6 +208,9 @@ export async function getPublicStatus(db: Database, slug: string) {
       component: components.find((c) => c.monitorId === o.monitorId)!.name,
       startedAt: o.startedAt,
       resolvedAt: o.resolvedAt,
+      updates: updates
+        .filter((u) => u.incidentId === o.id)
+        .map((u) => ({ at: u.at, message: String(u.data.message) })),
     })),
   };
 }

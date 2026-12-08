@@ -87,6 +87,18 @@ export default async function PublicStatusPage({ params }: Props) {
                   {incident.resolvedAt ? ", resolved after " : ", ongoing for "}
                   <Duration from={incident.startedAt} to={incident.resolvedAt} />
                 </p>
+                {incident.updates.length > 0 && (
+                  <ul className="mt-3 space-y-2 border-l border-line-strong pl-4">
+                    {incident.updates.map((update) => (
+                      <li key={update.at.getTime()} className="text-sm">
+                        <p className="break-words whitespace-pre-line">{update.message}</p>
+                        <p className="text-xs text-stone">
+                          <DateTime date={update.at} />
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

@@ -23,6 +23,7 @@ export function IncidentList({ incidents }: { incidents: IncidentSummary[] }) {
                 <span className="mt-0.5 block text-sm text-mist">{incident.causeSummary}</span>
                 <span className="mt-0.5 block text-xs text-stone">
                   Started <DateTime date={incident.startedAt} />
+                  {active && incident.acknowledgedAt && <span className="text-kin">, acknowledged</span>}
                 </span>
               </span>
             </Link>

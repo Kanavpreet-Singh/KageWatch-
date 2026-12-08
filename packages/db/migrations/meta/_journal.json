@@ -15,6 +15,13 @@
       "when": 1796720534160,
       "tag": "0001_melted_wilson_fisk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796720721030,
+      "tag": "0002_nebulous_big_bertha",
+      "breakpoints": true
     }
   ]
 }

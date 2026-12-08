@@ -23,7 +23,7 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Authentication, workspaces, roles
 - [x] Monitor management
 - [x] Monitor detail and analytics
-- [ ] Incident center
+- [x] Incident center
 - [x] Scouts view
 - [x] Notification settings
 - [x] Public status pages
@@ -34,3 +34,10 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] CI
 - [ ] Deployment
 - [x] README
+
+## Extensions
+- [x] Team invitations and member management
+- [x] Incident acknowledgement, notes and public updates
+- [ ] Maintenance windows
+- [ ] REST API, API keys and status badges
+- [ ] TLS certificate expiry

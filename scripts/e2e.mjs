@@ -150,6 +150,51 @@ await step("delete the status page, channel and monitor", async () => {
   await page.waitForURL("**/app/monitors");
 });
 
+await step("a failing target raises an incident that can be acknowledged and explained", async () => {
+  await go("/app/monitors/new");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Name", { exact: true }).fill("Broken endpoint");
+  // An unknown drill answers 404 every time.
+  await page.getByLabel("URL").fill(`${base}/api/drill/broken`);
+  await button("Add monitor").click();
+  await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
+  const monitorUrl = page.url();
+
+  await go("/app/status-pages/new");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Title", { exact: true }).fill("Incident drill");
+  await page.getByLabel("Address", { exact: true }).fill(`e2e-inc-${stamp}`);
+  await page.getByRole("switch", { name: "Published" }).click();
+  await button("Broken endpoint").click();
+  await button("Create page").click();
+  await page.waitForURL(/\/app\/status-pages\/[0-9a-f-]{36}$/);
+
+  await go("/app/incidents");
+  await eventually("Broken endpoint");
+  await page.getByRole("link", { name: /Broken endpoint/ }).click();
+  await page.waitForURL("**/app/incidents/*");
+  await page.waitForLoadState("networkidle");
+  await button("Acknowledge").click();
+  await text("Acknowledged by Mei Tanaka").waitFor();
+
+  await page.getByLabel("Add to the timeline").fill("We are looking into it.");
+  await page.getByRole("switch", { name: "Show on status pages" }).click();
+  await button("Publish update").click();
+  await text("Public update from Mei Tanaka").waitFor();
+  await shoot("incident-response");
+
+  const visitor = await browser.newPage();
+  await visitor.goto(`${base}/s/e2e-inc-${stamp}`);
+  await visitor.getByText("We are looking into it.").waitFor();
+  await visitor.close();
+
+  await go(monitorUrl.replace(base, ""));
+  await page.waitForLoadState("networkidle");
+  await button("Delete").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await page.waitForURL("**/app/monitors");
+});
+
 await step("invite a teammate who joins as a viewer", async () => {
   await go("/app/team");
   await page.waitForLoadState("networkidle");

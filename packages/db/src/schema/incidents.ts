@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigserial, index, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth";
 import { createdAt, timestamptz } from "./columns";
 import { monitors } from "./monitoring";
 import { organizations } from "./tenancy";
@@ -22,6 +23,9 @@ export const incidents = pgTable(
     causeSummary: text().notNull(),
     openingRoundId: uuid().notNull(),
     resolvingRoundId: uuid(),
+    /** Someone has taken ownership of the response. */
+    acknowledgedAt: timestamptz(),
+    acknowledgedBy: text().references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     // Two workers cannot open two incidents for one outage, whatever the code does.
@@ -37,6 +41,10 @@ export type IncidentEventType =
   | "regions_changed"
   | "recovering"
   | "resolved"
+  | "acknowledged"
+  /** Written by a team member. Notes stay internal; updates appear on status pages. */
+  | "note"
+  | "update"
   | "notification_sent"
   | "notification_failed";
 

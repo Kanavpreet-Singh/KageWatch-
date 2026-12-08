@@ -2,6 +2,7 @@ import { regionById } from "@kagewatch/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DateTime, Duration } from "@/components/app/time";
+import { AcknowledgeButton, NoteForm } from "@/components/incidents/response";
 import { Timeline } from "@/components/incidents/timeline";
 import { Lantern, StatusLabel } from "@/components/status/status";
 import { Panel, StatStrip } from "@/components/ui/page";
@@ -36,6 +37,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           <Link href={`/app/monitors/${incident.monitorId}`} className="font-mono text-sm text-stone underline-offset-4 hover:underline">
             {incident.monitorUrl}
           </Link>
+          {active && incident.acknowledgedAt && <span className="text-sm text-kin">Acknowledged</span>}
+          {active && !incident.acknowledgedAt && viewer.role !== "viewer" && <AcknowledgeButton id={incident.id} />}
         </div>
       </header>
 
@@ -51,6 +54,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Panel title="Timeline">
           <Timeline events={events} />
+          {viewer.role !== "viewer" && <NoteForm id={incident.id} />}
         </Panel>
 
         <div className="space-y-4">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action";
 import { ServiceError } from "@/server/services/actor";
 import * as channels from "@/server/services/channels";
+import * as incidents from "@/server/services/incidents";
 import * as monitors from "@/server/services/monitors";
 import * as statusPages from "@/server/services/status-pages";
 import * as team from "@/server/services/team";
@@ -80,4 +81,11 @@ export async function switchWorkspaceAction(organizationId: string) {
     if (!v.workspaces.some((w) => w.id === organizationId)) throw new ServiceError("Workspace not found", "not_found");
     await rememberWorkspace(organizationId);
   });
+}
+
+export async function acknowledgeIncidentAction(id: string) {
+  return run((v) => incidents.acknowledgeIncident(v, String(id)));
+}
+export async function addIncidentNoteAction(id: string, input: { message: string; public: boolean }) {
+  return run((v) => incidents.addIncidentNote(v, String(id), input));
 }

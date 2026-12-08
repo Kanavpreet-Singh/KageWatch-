@@ -10,7 +10,15 @@ type Region = { region: string; ok: boolean; statusCode: number | null; failureR
 export type TimelineEvent = { id: number; type: string; at: Date; data: Record<string, unknown> };
 
 function describe(event: TimelineEvent): { title: string; tone: string; detail?: string } {
-  const data = event.data as { channel?: string; event?: string; error?: string; attempts?: number; paused?: boolean };
+  const data = event.data as {
+    channel?: string;
+    event?: string;
+    error?: string;
+    attempts?: number;
+    paused?: boolean;
+    by?: string;
+    message?: string;
+  };
   switch (event.type) {
     case "suspected":
       return { title: "First failed check", tone: "bg-kin", detail: "Not yet trusted. A confirmation check was scheduled." };
@@ -32,6 +40,12 @@ function describe(event: TimelineEvent): { title: string; tone: string; detail?:
       };
     case "notification_failed":
       return { title: `Alert to ${data.channel} could not be delivered`, tone: "bg-shu", detail: data.error };
+    case "acknowledged":
+      return { title: `Acknowledged by ${data.by}`, tone: "bg-kin" };
+    case "note":
+      return { title: `Note from ${data.by}`, tone: "bg-mist", detail: data.message };
+    case "update":
+      return { title: `Public update from ${data.by}`, tone: "bg-washi", detail: data.message };
     default:
       return { title: event.type, tone: "bg-stone" };
   }
@@ -65,7 +79,7 @@ export function Timeline({ events }: { events: TimelineEvent[] }) {
                 <DateTime date={event.at} seconds />
               </span>
             </p>
-            {detail && <p className="mt-0.5 text-sm text-mist">{detail}</p>}
+            {detail && <p className="mt-0.5 text-sm break-words whitespace-pre-line text-mist">{detail}</p>}
             {regions && (
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {regions.map((r) => (
