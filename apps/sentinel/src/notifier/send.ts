@@ -10,7 +10,19 @@ export class PermanentDeliveryError extends Error {}
 export type Sender = (channel: ChannelConfig, payload: NotificationPayload, deliveryId: string) => Promise<void>;
 
 export function message(payload: NotificationPayload, appUrl: string) {
-  const { monitor, incident, event } = payload;
+  const { monitor, incident, event, certificate } = payload;
+  if (event === "certificate" && certificate) {
+    const left = certificate.daysLeft === 1 ? "1 day" : `${Math.max(0, certificate.daysLeft)} days`;
+    return {
+      subject: `Certificate expiring: ${monitor.name}`,
+      text: [
+        `The TLS certificate for ${monitor.name} expires in ${left}.`,
+        `Target: ${monitor.url}`,
+        `Expires: ${certificate.expiresAt}`,
+        `Monitor: ${appUrl}/app/monitors/${monitor.id}`,
+      ].join("\n"),
+    };
+  }
   const subject =
     event === "down"
       ? `Down: ${monitor.name}`

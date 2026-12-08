@@ -136,6 +136,49 @@ describe("scheduling", () => {
   });
 });
 
+describe("certificate expiry", () => {
+  const days = (n: number) => new Date(Date.now() + n * 86_400_000 + 3_600_000);
+
+  async function seeing(monitorId: string, expiresAt: Date) {
+    await ctx.db.execute(sql`update monitors set next_check_at = now() - interval '1 second' where id = ${monitorId}`);
+    const [due] = await claimDueRounds(ctx);
+    for (const region of due!.round.expectedRegions) {
+      const answer = result(due!.round.id, monitorId, region, true);
+      await recordResult(ctx, {
+        ...answer,
+        details: { ...answer.details, certificateExpiresAt: expiresAt.toISOString() },
+      });
+    }
+  }
+
+  it("warns once at each level, and starts over after renewal", async () => {
+    await isolate();
+    const monitor = await createMonitor(ctx, org);
+    await createChannel(ctx, org, { type: "webhook", url: "https://hooks.acme.dev/x", secret: "s".repeat(32) });
+    const warnings = async () =>
+      (await ctx.db.select().from(notificationDeliveries).where(eq(notificationDeliveries.event, "certificate"))).length;
+
+    const first = days(40);
+    await seeing(monitor.id, first);
+    expect(await warnings()).toBe(0);
+    expect((await getMonitor(ctx, monitor.id)).certificateExpiresAt).toEqual(first);
+
+    const soon = days(10);
+    await seeing(monitor.id, soon);
+    await seeing(monitor.id, soon);
+    expect(await warnings()).toBe(1);
+
+    const urgent = days(1);
+    await seeing(monitor.id, urgent);
+    expect(await warnings()).toBe(2);
+
+    await seeing(monitor.id, days(90));
+    expect((await getMonitor(ctx, monitor.id)).certificateWarnedDays).toBeNull();
+    await seeing(monitor.id, days(5));
+    expect(await warnings()).toBe(3);
+  });
+});
+
 describe("maintenance", () => {
   const during = (monitorId: string | null) =>
     ctx.db.insert(maintenanceWindows).values({

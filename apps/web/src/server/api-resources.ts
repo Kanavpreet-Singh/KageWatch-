@@ -16,6 +16,7 @@ function monitorResource(m: monitors.MonitorView) {
     lastCheckedAt: m.lastCheckedAt,
     lastSuccessAt: m.lastSuccessAt,
     lastLatencyMs: m.lastLatencyMs,
+    certificateExpiresAt: m.certificateExpiresAt,
     createdAt: m.createdAt,
   };
 }

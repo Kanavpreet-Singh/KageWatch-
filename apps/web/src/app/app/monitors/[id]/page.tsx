@@ -1,4 +1,4 @@
-import { regionById } from "@kagewatch/core";
+import { regionById, certificateWarningLevel, daysUntil } from "@kagewatch/core";
 import { checkResults } from "@kagewatch/db";
 import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
@@ -21,6 +21,15 @@ import { RANGES, parseRange } from "@/server/services/ranges";
 import { requireViewer } from "@/server/session";
 
 export const metadata: Metadata = { title: "Monitor" };
+
+function certificateStat(expiresAt: Date) {
+  const days = Math.max(0, daysUntil(expiresAt, new Date()));
+  return {
+    label: "Certificate expires",
+    value: `${days} ${days === 1 ? "day" : "days"}`,
+    tone: certificateWarningLevel(days) === null ? undefined : "text-kin",
+  };
+}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ range?: string }> };
 
@@ -87,6 +96,9 @@ export default async function MonitorPage({ params, searchParams }: Props) {
           { label: "Last success", value: <Relative date={monitor.lastSuccessAt} /> },
           { label: `Uptime, ${RANGES[range].label}`, value: formatPercent(uptimeRatio(slots)) },
           { label: "Average response", value: formatLatency(average) },
+          ...(monitor.certificateExpiresAt
+            ? [certificateStat(monitor.certificateExpiresAt)]
+            : []),
         ]}
       />
 

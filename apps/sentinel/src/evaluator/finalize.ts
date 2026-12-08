@@ -10,6 +10,7 @@ import {
 } from "@kagewatch/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DatabaseContext } from "../context";
+import { noteCertificate } from "./certificates";
 import { addEvent, findOpenIncident, openIncident, resolveIncident, type Evidence } from "./incidents";
 import { addToRollups } from "./rollups";
 
@@ -113,6 +114,8 @@ async function finalize(tx: Transaction, monitor: Monitor, round: Round, now: Da
   // A round older than one already applied is history, not news.
   const stale = monitor.lastAppliedRoundAt !== null && round.scheduledFor <= monitor.lastAppliedRoundAt;
   if (stale || monitor.paused || decision.verdict === "inconclusive") return;
+
+  await noteCertificate(tx, monitor, results, now);
 
   const incident = await findOpenIncident(tx, monitor.id);
   const latency = median(results.flatMap((r) => (r.ok && r.latencyMs !== null ? [r.latencyMs] : [])));

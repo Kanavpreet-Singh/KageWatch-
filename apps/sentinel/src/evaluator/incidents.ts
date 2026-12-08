@@ -49,7 +49,7 @@ export async function findOpenIncident(tx: Transaction, monitorId: string): Prom
   return incident ?? null;
 }
 
-function channelsFor(tx: Transaction, monitor: Monitor) {
+export function channelsFor(tx: Transaction, monitor: Monitor) {
   return tx
     .select()
     .from(notificationChannels)

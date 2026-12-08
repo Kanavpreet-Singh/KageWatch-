@@ -106,6 +106,8 @@ export async function updateMonitor(actor: Actor, id: string, version: number, i
       consecutiveFailures: 0,
       consecutiveSuccesses: 0,
       failingSince: null,
+      certificateExpiresAt: null,
+      certificateWarnedDays: null,
       nextCheckAt: new Date(),
     })
     // Refuses to overwrite an edit made since this form was opened.

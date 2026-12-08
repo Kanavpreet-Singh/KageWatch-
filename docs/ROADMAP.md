@@ -40,4 +40,4 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Incident acknowledgement, notes and public updates
 - [x] Maintenance windows
 - [x] REST API, API keys and status badges
-- [ ] TLS certificate expiry
+- [x] TLS certificate expiry

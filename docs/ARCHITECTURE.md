@@ -34,6 +34,8 @@ A single failed request proves very little. KageWatch separates three decisions.
 
 The trade-off is detection latency: requiring agreement and repetition delays an alert by a few seconds in exchange for far fewer false alarms. Both thresholds are configurable per monitor.
 
+Two things modify that flow. During a **maintenance window** a round is recorded and marked, but opens no incident and is left out of uptime; failure streaks restart, so a fault that outlives the window must be confirmed again. A round that saw a TLS **certificate** near expiry queues a warning, once per threshold, under the same row lock.
+
 ## Failure of KageWatch itself
 
 - **A scout dies mid-check.** Its BullMQ lock expires and the job returns to the queue for another scout in the region. If none exists, the round deadline passes and the round is finalized without that region.

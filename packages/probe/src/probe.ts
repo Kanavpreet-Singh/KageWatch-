@@ -2,6 +2,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
+import type { TLSSocket } from "node:tls";
 import {
   checkTargetUrl,
   isPublicAddress,
@@ -84,7 +85,15 @@ type Hop = {
   body: string;
   bytesRead: number;
   address: string | null;
+  certificateExpiresAt: string | null;
 };
+
+/** Expiry of the certificate the server presented. Null for plain HTTP. */
+function certificateExpiry(socket: unknown): string | null {
+  const certificate = (socket as Partial<TLSSocket>).getPeerCertificate?.();
+  const expires = certificate?.valid_to ? Date.parse(certificate.valid_to) : Number.NaN;
+  return Number.isNaN(expires) ? null : new Date(expires).toISOString();
+}
 
 function requestOnce(
   url: URL,
@@ -116,6 +125,8 @@ function requestOnce(
         lookup: guardedLookup(options.resolve, allowPrivate, (a) => (address = a)),
       },
       (response) => {
+        // Read now: the socket is gone once the response has been consumed.
+        const certificateExpiresAt = certificateExpiry(response.socket);
         const chunks: Buffer[] = [];
         let bytesRead = 0;
         const finish = () =>
@@ -125,6 +136,7 @@ function requestOnce(
             body: init.keepBody ? Buffer.concat(chunks).toString("utf8") : "",
             bytesRead,
             address: address ?? response.socket.remoteAddress ?? null,
+            certificateExpiresAt,
           });
 
         response.on("data", (chunk: Buffer) => {
@@ -178,7 +190,12 @@ export async function probe(target: ProbeTarget, options: ProbeOptions = {}): Pr
   const checkedAt = new Date().toISOString();
   const started = performance.now();
   const signal = AbortSignal.timeout(target.timeoutMs);
-  const details = { resolvedAddress: null as string | null, redirects: 0, bytesRead: 0 };
+  const details = {
+    resolvedAddress: null as string | null,
+    redirects: 0,
+    bytesRead: 0,
+    certificateExpiresAt: null as string | null,
+  };
   const elapsed = () => Math.round(performance.now() - started);
 
   const failed = (kind: FailureKind, reason: string, statusCode: number | null): ProbeOutcome => ({
@@ -209,6 +226,8 @@ export async function probe(target: ProbeTarget, options: ProbeOptions = {}): Pr
       );
       details.resolvedAddress = hop.address;
       details.bytesRead = hop.bytesRead;
+      // The monitored host's own certificate, not that of wherever it redirects to.
+      if (details.redirects === 0) details.certificateExpiresAt = hop.certificateExpiresAt;
 
       const isRedirect = hop.status >= 300 && hop.status < 400 && hop.location;
       if (isRedirect && target.followRedirects) {

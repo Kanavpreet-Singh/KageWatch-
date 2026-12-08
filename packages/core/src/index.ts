@@ -9,3 +9,4 @@ export * from "./probe-contract";
 export * from "./latency";
 export * from "./backoff";
 export * from "./channels";
+export * from "./certificate";

@@ -33,7 +33,7 @@ export function channelConfigSchema(allowPrivateHosts: ReadonlySet<string> = new
 }
 
 export type NotificationPayload = {
-  event: "down" | "recovery" | "test";
+  event: "down" | "recovery" | "test" | "certificate";
   monitor: { id: string; name: string; url: string };
   incident: {
     id: string;
@@ -41,4 +41,5 @@ export type NotificationPayload = {
     resolvedAt: string | null;
     summary: string;
   } | null;
+  certificate?: { expiresAt: string; daysLeft: number };
 };

@@ -10,7 +10,7 @@ import { requireViewer } from "@/server/session";
 export const metadata: Metadata = { title: "Notifications" };
 
 const TONE = { sent: "text-seiji", failed: "text-shu", pending: "text-kin", cancelled: "text-stone" };
-const EVENT = { down: "Outage alert", recovery: "Recovery notice", test: "Test" };
+const EVENT = { down: "Outage alert", recovery: "Recovery notice", test: "Test", certificate: "Certificate warning" };
 
 export default async function NotificationsPage() {
   const viewer = await requireViewer();

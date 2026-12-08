@@ -78,6 +78,9 @@ export const monitors = pgTable(
     lastCheckedAt: timestamptz(),
     lastSuccessAt: timestamptz(),
     lastLatencyMs: integer(),
+    certificateExpiresAt: timestamptz(),
+    /** The warning level already announced, so each is sent once. */
+    certificateWarnedDays: integer(),
     /** Newest round applied to the state above; older rounds are ignored. */
     lastAppliedRoundAt: timestamptz(),
 

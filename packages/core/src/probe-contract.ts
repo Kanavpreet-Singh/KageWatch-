@@ -52,6 +52,8 @@ export const probeOutcomeSchema = z.object({
     resolvedAddress: z.string().nullable(),
     redirects: z.number().int(),
     bytesRead: z.number().int(),
+    /** Absent for plain HTTP, and from probe functions deployed before it existed. */
+    certificateExpiresAt: z.iso.datetime().nullable().optional(),
   }),
 });
 
