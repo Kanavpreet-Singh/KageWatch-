@@ -56,6 +56,8 @@ export async function createMonitor(
       name: "Checkout API",
       url: "https://example.com/health",
       regions: ["iad", "fra", "sin"],
+      // Clearly due. The database's own now() can be a fraction ahead of ours.
+      nextCheckAt: new Date(Date.now() - 1000),
       ...patch,
     })
     .returning();

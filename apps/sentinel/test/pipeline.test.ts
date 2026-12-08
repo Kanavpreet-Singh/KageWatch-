@@ -47,7 +47,7 @@ async function isolate() {
 
 /** Schedules one round and answers it from every region. */
 async function round(monitorId: string, answers: boolean[]) {
-  await ctx.db.execute(sql`update monitors set next_check_at = now() where id = ${monitorId}`);
+  await ctx.db.execute(sql`update monitors set next_check_at = now() - interval '1 second' where id = ${monitorId}`);
   const [due] = await claimDueRounds(ctx);
   const regions = due!.round.expectedRegions;
   for (const [i, ok] of answers.entries()) {
@@ -95,7 +95,7 @@ describe("scheduling", () => {
     await isolate();
     const monitor = await createMonitor(ctx, org);
     await claimDueRounds(ctx);
-    await ctx.db.execute(sql`update monitors set next_check_at = now() where id = ${monitor.id}`);
+    await ctx.db.execute(sql`update monitors set next_check_at = now() - interval '1 second' where id = ${monitor.id}`);
     expect(await claimDueRounds(ctx)).toHaveLength(0);
   });
 

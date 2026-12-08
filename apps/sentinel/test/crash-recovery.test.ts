@@ -1,5 +1,4 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkResults, checkRounds } from "@kagewatch/db";
@@ -22,7 +21,6 @@ import {
 /** Kills a scout process in the middle of a check and expects another to finish it. */
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tsx = createRequire(path.join(app, "package.json")).resolve("tsx/cli");
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let control: Awaited<ReturnType<typeof startSentinel>>;
@@ -32,8 +30,9 @@ const held: http.ServerResponse[] = [];
 let requests = 0;
 
 function startScout(id: string, prefix: string) {
-  // A real, separate OS process, started the same way as in production.
-  const child = spawn(process.execPath, [tsx, "src/main.ts"], {
+  // A real, separate OS process, started as the container starts it. The `tsx`
+  // command would add a wrapper, and killing that leaves the worker running.
+  const child = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], {
     cwd: app,
     env: {
       ...process.env,
