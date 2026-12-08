@@ -1,0 +1,162 @@
+// Drives the real UI through every write flow. Needs the web app and a sentinel running.
+//   node scripts/e2e.mjs [baseUrl] [screenshotDir]
+// It signs up a throwaway account and removes what it created, except the account.
+import { chromium } from "playwright";
+
+const [base = "http://localhost:3000", shots] = process.argv.slice(2);
+const stamp = Date.now().toString(36);
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const problems = [];
+page.on("console", (m) => m.type() === "error" && problems.push(`${page.url()}: ${m.text()}`));
+page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
+page.setDefaultTimeout(20_000);
+
+const go = (path) => page.goto(`${base}${path}`, { waitUntil: "domcontentloaded" });
+const button = (name) => page.getByRole("button", { name, exact: true });
+const text = (value) => page.getByText(value).first();
+const shoot = async (name) => shots && (await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }));
+
+/** Reloads until the text appears, for facts that arrive from the sentinel. */
+async function eventually(value, timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!(await text(value).isVisible())) {
+    if (Date.now() > deadline) throw new Error(`Never saw ${value}`);
+    await page.waitForTimeout(2000);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(500);
+  }
+}
+
+async function step(name, run) {
+  try {
+    await run();
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    console.log(`FAIL  ${name}\n      ${error.message.split("\n")[0]}`);
+    await shoot("failure");
+    await browser.close();
+    process.exit(1);
+  }
+}
+
+await step("private pages require signing in", async () => {
+  await go("/app/monitors");
+  await page.waitForURL("**/sign-in**");
+  await shoot("sign-in");
+});
+
+await step("sign up creates a workspace", async () => {
+  await go("/sign-up");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Name").fill("Mei Tanaka");
+  await page.getByLabel("Email").fill(`e2e-${stamp}@example.com`);
+  await page.getByLabel("Password").fill(`correct-horse-${stamp}`);
+  await button("Create workspace").click();
+  await page.waitForURL("**/app");
+  await text("Mei's watchtower").waitFor();
+  await shoot("empty-dashboard");
+});
+
+await step("a cloud metadata address is refused", async () => {
+  await go("/app/monitors/new");
+  await page.waitForLoadState("networkidle");
+  await shoot("monitor-form");
+  await page.getByLabel("Name", { exact: true }).fill("Metadata");
+  await page.getByLabel("URL").fill("http://169.254.169.254/latest/meta-data/");
+  await button("Add monitor").click();
+  await page.locator('[aria-invalid="true"]').first().waitFor();
+  if (!page.url().endsWith("/new")) throw new Error("The form was accepted");
+});
+
+await step("create a monitor and receive its first check", async () => {
+  await page.getByLabel("Name", { exact: true }).fill("Drill steady");
+  await page.getByLabel("URL").fill(`${base}/api/drill/steady`);
+  await button("Add monitor").click();
+  await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
+  await eventually("Operational");
+});
+
+await step("edit it", async () => {
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.waitForURL("**/edit");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Name", { exact: true }).fill("Drill renamed");
+  await button("Save changes").click();
+  await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
+  await page.getByRole("heading", { name: "Drill renamed" }).waitFor();
+});
+
+await step("pause and resume it", async () => {
+  await button("Pause").click();
+  await button("Resume").waitFor();
+  await button("Resume").click();
+  await button("Pause").waitFor();
+});
+
+await step("add a webhook channel and deliver a test", async () => {
+  await go("/app/notifications");
+  await page.waitForLoadState("networkidle");
+  await button("Add a channel").first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Webhook" }).click();
+  await dialog.getByLabel("Endpoint URL").fill(`${base}/api/drill/hook`);
+  await dialog.getByLabel("Channel name").fill("Drill hook");
+  await button("Add channel").click();
+  await dialog.waitFor({ state: "hidden" });
+  await button("Send test").click();
+  // The app refreshes itself, so no reload is needed.
+  await page.getByText("sent", { exact: true }).waitFor({ timeout: 30_000 });
+  await shoot("notifications-delivered");
+});
+
+await step("publish a status page that anyone can open", async () => {
+  await go("/app/status-pages/new");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Title", { exact: true }).fill("Drill status");
+  await page.getByLabel("Address", { exact: true }).fill(`e2e-${stamp}`);
+  await page.getByRole("switch", { name: "Published" }).or(page.getByRole("checkbox", { name: "Published" })).click();
+  await button("Drill renamed").click();
+  await page.getByLabel("Public name").fill("Public API");
+  await shoot("status-editor");
+  await button("Create page").click();
+  await page.waitForURL(/\/app\/status-pages\/[0-9a-f-]{36}$/);
+
+  const visitor = await browser.newPage();
+  await visitor.goto(`${base}/s/e2e-${stamp}`);
+  await visitor.getByRole("heading", { name: "Public API" }).waitFor();
+  if ((await visitor.content()).includes("api/drill")) throw new Error("The target URL leaked");
+  await visitor.close();
+});
+
+await step("delete the status page, channel and monitor", async () => {
+  const confirm = async (name) => {
+    await button(name).click();
+    await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+  };
+  await page.waitForLoadState("networkidle");
+  await confirm("Delete");
+  await page.waitForURL("**/app/status-pages");
+  await go("/app/notifications");
+  await page.waitForLoadState("networkidle");
+  await confirm("Remove");
+  await text("No messengers yet").waitFor();
+  await go("/app/monitors");
+  await page.getByRole("link", { name: /Drill renamed/ }).click();
+  await page.waitForURL(/\/app\/monitors\/[0-9a-f-]{36}$/);
+  await page.waitForLoadState("networkidle");
+  await confirm("Delete");
+  await page.waitForURL("**/app/monitors");
+});
+
+await step("sign out ends the session", async () => {
+  await page.getByRole("button", { name: /sign out/i }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/app"));
+  await go("/app");
+  await page.waitForURL("**/sign-in**");
+});
+
+console.log(problems.length ? `Browser errors:\n${problems.join("\n")}` : "No browser errors");
+await browser.close();
+process.exit(problems.length ? 1 : 0);

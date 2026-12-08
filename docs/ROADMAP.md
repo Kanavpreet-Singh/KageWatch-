@@ -11,7 +11,7 @@ A running record of what is done and what is left. An item is ticked only after 
 ## Frontend identity
 - [x] Design system
 - [x] Landing page
-- [ ] Dashboard shell
+- [x] Dashboard shell
 
 ## Monitoring core
 - [x] SSRF-safe probe
@@ -20,13 +20,13 @@ A running record of what is done and what is left. An item is ticked only after 
 - [x] Notifications
 
 ## Product
-- [ ] Authentication, workspaces, roles
-- [ ] Monitor management
-- [ ] Monitor detail and analytics
+- [x] Authentication, workspaces, roles
+- [x] Monitor management
+- [x] Monitor detail and analytics
 - [ ] Incident center
-- [ ] Scouts view
-- [ ] Notification settings
-- [ ] Public status pages
+- [x] Scouts view
+- [x] Notification settings
+- [x] Public status pages
 
 ## Hardening and release
 - [x] Integration tests against PostgreSQL and Redis
