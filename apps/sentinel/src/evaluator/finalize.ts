@@ -1,5 +1,13 @@
 import { applyRound, confirmationSlot, decideRound, type ProbeResult } from "@kagewatch/core";
-import { checkResults, checkRounds, incidentEvents, monitors, type Transaction } from "@kagewatch/db";
+import {
+  checkResults,
+  checkRounds,
+  covering,
+  incidentEvents,
+  maintenanceWindows,
+  monitors,
+  type Transaction,
+} from "@kagewatch/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DatabaseContext } from "../context";
 import { addEvent, findOpenIncident, openIncident, resolveIncident, type Evidence } from "./incidents";
@@ -83,6 +91,9 @@ async function finalize(tx: Transaction, monitor: Monitor, round: Round, now: Da
   const results = await tx.select().from(checkResults).where(eq(checkResults.roundId, round.id));
   const decision = decideRound(results, round.expectedRegions.length, monitor.degradedAfterMs);
 
+  const planned =
+    (await tx.$count(maintenanceWindows, covering(monitor.organizationId, monitor.id, round.scheduledFor))) > 0;
+
   const claimed = await tx
     .update(checkRounds)
     .set({
@@ -91,18 +102,40 @@ async function finalize(tx: Transaction, monitor: Monitor, round: Round, now: Da
       cause: decision.cause,
       failures: decision.failures,
       reports: decision.reports,
+      maintenance: planned,
     })
     .where(and(eq(checkRounds.id, round.id), isNull(checkRounds.finalizedAt)))
     .returning({ id: checkRounds.id });
   if (claimed.length === 0) return;
 
-  await addToRollups(tx, monitor.id, round.scheduledFor, decision.verdict, results);
+  await addToRollups(tx, monitor.id, round.scheduledFor, decision.verdict, results, { countsTowardUptime: !planned });
 
   // A round older than one already applied is history, not news.
   const stale = monitor.lastAppliedRoundAt !== null && round.scheduledFor <= monitor.lastAppliedRoundAt;
   if (stale || monitor.paused || decision.verdict === "inconclusive") return;
 
   const incident = await findOpenIncident(tx, monitor.id);
+  const latency = median(results.flatMap((r) => (r.ok && r.latencyMs !== null ? [r.latencyMs] : [])));
+
+  // Planned work raises nothing. Streaks restart, so a failure that outlives the
+  // window has to be confirmed again. An incident already open is left to run.
+  if (planned && !incident) {
+    await tx
+      .update(monitors)
+      .set({
+        status: decision.verdict,
+        consecutiveFailures: 0,
+        consecutiveSuccesses: 0,
+        failingSince: null,
+        lastAppliedRoundAt: round.scheduledFor,
+        lastCheckedAt: now,
+        lastSuccessAt: decision.verdict === "down" ? monitor.lastSuccessAt : now,
+        lastLatencyMs: latency,
+      })
+      .where(eq(monitors.id, monitor.id));
+    return;
+  }
+
   const transition = applyRound(
     {
       status: monitor.status,
@@ -148,7 +181,7 @@ async function finalize(tx: Transaction, monitor: Monitor, round: Round, now: Da
       lastAppliedRoundAt: round.scheduledFor,
       lastCheckedAt: now,
       lastSuccessAt: succeeded ? now : monitor.lastSuccessAt,
-      lastLatencyMs: median(results.flatMap((r) => (r.ok && r.latencyMs !== null ? [r.latencyMs] : []))),
+      lastLatencyMs: latency,
       ...(transition.confirmSoon && {
         // Never later than the check already planned.
         nextCheckAt: new Date(

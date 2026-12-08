@@ -1,13 +1,14 @@
 import {
   incidentEvents,
   incidents,
+  maintenanceWindows,
   monitors,
   roundRollups,
   statusPageComponents,
   statusPages,
   type Database,
 } from "@kagewatch/db";
-import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ServiceError, assertCanWrite, isUuid, notFound, type Actor } from "./actor";
 
@@ -119,7 +120,12 @@ export async function deleteStatusPage(actor: Actor, id: string) {
  */
 export async function getPublicStatus(db: Database, slug: string) {
   const [page] = await db
-    .select({ id: statusPages.id, title: statusPages.title, description: statusPages.description })
+    .select({
+      id: statusPages.id,
+      organizationId: statusPages.organizationId,
+      title: statusPages.title,
+      description: statusPages.description,
+    })
     .from(statusPages)
     .where(and(eq(statusPages.slug, slug), eq(statusPages.published, true)));
   if (!page) return null;
@@ -168,6 +174,27 @@ export async function getPublicStatus(db: Database, slug: string) {
         .limit(50)
     : [];
 
+  // Work in progress or starting within a week, if it touches anything listed here.
+  const now = new Date();
+  const windows = (
+    await db
+      .select()
+      .from(maintenanceWindows)
+      .where(
+        and(
+          eq(maintenanceWindows.organizationId, page.organizationId),
+          gt(maintenanceWindows.endsAt, now),
+          lte(maintenanceWindows.startsAt, new Date(now.getTime() + 7 * dayMs)),
+        ),
+      )
+      .orderBy(asc(maintenanceWindows.startsAt))
+  )
+    .map((window) => ({
+      ...window,
+      affected: components.filter((c) => !window.monitorIds || window.monitorIds.includes(c.monitorId)),
+    }))
+    .filter((window) => window.affected.length > 0);
+
   // Only entries written for the public. Authors are not named.
   const updates = outages.length
     ? await db
@@ -191,7 +218,11 @@ export async function getPublicStatus(db: Database, slug: string) {
     components: components.map((component, key) => ({
       key,
       name: component.name,
-      status: component.paused ? ("paused" as const) : component.status,
+      status: component.paused
+        ? ("paused" as const)
+        : windows.some((w) => w.startsAt <= now && w.affected.includes(component))
+          ? ("maintenance" as const)
+          : component.status,
       days: Array.from({ length: PUBLIC_HISTORY_DAYS }, (_, i) => {
         const day = firstDay + i * dayMs;
         const found = history.find((h) => h.monitorId === component.monitorId && h.day * 1000 === day);
@@ -202,6 +233,12 @@ export async function getPublicStatus(db: Database, slug: string) {
           degradedRounds: found?.degradedRounds ?? 0,
         };
       }),
+    })),
+    maintenance: windows.map((w) => ({
+      title: w.title,
+      startsAt: w.startsAt,
+      endsAt: w.endsAt,
+      components: w.affected.map((c) => c.name),
     })),
     incidents: outages.map((o) => ({
       id: o.id,

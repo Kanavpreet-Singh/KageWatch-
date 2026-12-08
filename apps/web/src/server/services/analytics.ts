@@ -69,6 +69,7 @@ export async function availability(
               inArray(checkRounds.monitorId, ids),
               gte(checkRounds.scheduledFor, since),
               isNotNull(checkRounds.finalizedAt),
+              eq(checkRounds.maintenance, false),
               sql`${checkRounds.verdict} <> 'inconclusive'`,
             ),
           )

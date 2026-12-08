@@ -55,6 +55,16 @@ export default async function PublicStatusPage({ params }: Props) {
           {overall.text}
         </p>
 
+        {page.maintenance.map((window) => (
+          <section key={`${window.title}${window.startsAt.getTime()}`} className="panel mt-4 px-5 py-4">
+            <h2 className="font-medium break-words">Planned maintenance: {window.title}</h2>
+            <p className="mt-1 text-sm text-mist">
+              <DateTime date={window.startsAt} /> to <DateTime date={window.endsAt} />
+            </p>
+            <p className="mt-0.5 text-xs text-stone">{window.components.join(", ")}</p>
+          </section>
+        ))}
+
         <ul className="panel mt-6 divide-y divide-line">
           {page.components.map((component) => (
             <li key={component.key} className="px-5 py-5">

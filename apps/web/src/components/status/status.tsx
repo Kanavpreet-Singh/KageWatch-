@@ -1,7 +1,7 @@
 import type { MonitorStatus } from "@kagewatch/core";
 import { cn } from "@/lib/cn";
 
-export type DisplayStatus = MonitorStatus | "paused" | "inconclusive";
+export type DisplayStatus = MonitorStatus | "paused" | "inconclusive" | "maintenance";
 
 export const STATUS_META: Record<DisplayStatus, { label: string; text: string; bg: string; color: string }> = {
   up: { label: "Operational", text: "text-seiji", bg: "bg-seiji", color: "var(--color-seiji)" },
@@ -9,6 +9,7 @@ export const STATUS_META: Record<DisplayStatus, { label: string; text: string; b
   down: { label: "Down", text: "text-shu", bg: "bg-shu", color: "var(--color-shu)" },
   pending: { label: "Awaiting first check", text: "text-stone", bg: "bg-stone", color: "var(--color-stone)" },
   paused: { label: "Paused", text: "text-stone", bg: "bg-line-strong", color: "var(--color-line-strong)" },
+  maintenance: { label: "Maintenance", text: "text-mist", bg: "bg-mist", color: "var(--color-mist)" },
   inconclusive: { label: "Inconclusive", text: "text-stone", bg: "bg-stone", color: "var(--color-stone)" },
 };
 

@@ -15,10 +15,11 @@ export async function addToRollups(
   scheduledFor: Date,
   verdict: Verdict,
   results: { region: string; ok: boolean; latencyMs: number | null }[],
+  { countsTowardUptime = true }: { countsTowardUptime?: boolean } = {},
 ): Promise<void> {
   const bucket = hourBucket(scheduledFor);
 
-  if (verdict !== "inconclusive") {
+  if (verdict !== "inconclusive" && countsTowardUptime) {
     await tx
       .insert(roundRollups)
       .values({

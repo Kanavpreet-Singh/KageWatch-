@@ -195,6 +195,17 @@ await step("a failing target raises an incident that can be acknowledged and exp
   await page.waitForURL("**/app/monitors");
 });
 
+await step("schedule maintenance and end it early", async () => {
+  await go("/app/maintenance");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("What is happening").fill("Database upgrade");
+  await button("Schedule").click();
+  await text("In progress").waitFor();
+  await shoot("maintenance");
+  await button("End now").click();
+  await text("Recently finished").waitFor();
+});
+
 await step("invite a teammate who joins as a viewer", async () => {
   await go("/app/team");
   await page.waitForLoadState("networkidle");

@@ -107,6 +107,8 @@ export const checkRounds = pgTable(
     cause: text(),
     failures: integer(),
     reports: integer(),
+    /** Ran during planned work, so it is left out of uptime. */
+    maintenance: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex().on(t.monitorId, t.scheduledFor),

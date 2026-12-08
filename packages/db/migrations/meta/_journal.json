@@ -22,6 +22,13 @@
       "when": 1796720721030,
       "tag": "0002_nebulous_big_bertha",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796720940878,
+      "tag": "0003_brainy_retro_girl",
+      "breakpoints": true
     }
   ]
 }

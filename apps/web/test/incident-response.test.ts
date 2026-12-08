@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Actor } from "../src/server/services/actor";
 import { acknowledgeIncident, addIncidentNote, getIncident } from "../src/server/services/incidents";
+import { endWindow, listWindows, scheduleWindow } from "../src/server/services/maintenance";
 import { getPublicStatus } from "../src/server/services/status-pages";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -110,4 +111,35 @@ it("keeps other workspaces and viewers out", async () => {
   const viewer: Actor = { ...actor, role: "viewer" };
   await expect(acknowledgeIncident(viewer, incidentId)).rejects.toMatchObject({ code: "forbidden" });
   await expect(addIncidentNote(viewer, incidentId, note)).rejects.toMatchObject({ code: "forbidden" });
+});
+
+it("schedules maintenance for your own monitors only, and announces it on the status page", async () => {
+  const { actor, monitorId } = await scenario();
+  const { actor: outsider, monitorId: theirs } = await scenario();
+  const [page] = await actor.db
+    .insert(statusPages)
+    .values({ organizationId: actor.organizationId, slug: "acme-maintenance", title: "Acme", published: true })
+    .returning();
+  await actor.db.insert(statusPageComponents).values({ statusPageId: page!.id, monitorId, displayName: "API" });
+  const window = {
+    title: "Database upgrade",
+    startsAt: new Date(Date.now() - 60_000).toISOString(),
+    endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+    monitorIds: [monitorId],
+  };
+
+  await expect(scheduleWindow(actor, { ...window, monitorIds: [theirs] })).rejects.toMatchObject({ code: "not_found" });
+  await expect(scheduleWindow({ ...actor, role: "viewer" }, window)).rejects.toMatchObject({ code: "forbidden" });
+  await expect(scheduleWindow(actor, { ...window, endsAt: window.startsAt })).rejects.toMatchObject({ code: "invalid" });
+
+  await scheduleWindow(actor, window);
+  const published = await getPublicStatus(actor.db, "acme-maintenance");
+  expect(published!.maintenance).toMatchObject([{ title: "Database upgrade", components: ["API"] }]);
+  expect(published!.components[0]!.status).toBe("maintenance");
+
+  const [active] = (await listWindows(actor)).active;
+  await expect(endWindow(outsider, active!.id)).rejects.toMatchObject({ code: "not_found" });
+  await endWindow(actor, active!.id);
+  expect((await listWindows(actor)).active).toEqual([]);
+  expect((await listWindows(actor)).past).toHaveLength(1);
 });

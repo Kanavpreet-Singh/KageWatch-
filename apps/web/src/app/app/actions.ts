@@ -5,6 +5,7 @@ import type { ActionResult } from "@/lib/action";
 import { ServiceError } from "@/server/services/actor";
 import * as channels from "@/server/services/channels";
 import * as incidents from "@/server/services/incidents";
+import * as maintenance from "@/server/services/maintenance";
 import * as monitors from "@/server/services/monitors";
 import * as statusPages from "@/server/services/status-pages";
 import * as team from "@/server/services/team";
@@ -88,4 +89,11 @@ export async function acknowledgeIncidentAction(id: string) {
 }
 export async function addIncidentNoteAction(id: string, input: { message: string; public: boolean }) {
   return run((v) => incidents.addIncidentNote(v, String(id), input));
+}
+
+export async function scheduleWindowAction(input: unknown) {
+  return run((v) => maintenance.scheduleWindow(v, input));
+}
+export async function endWindowAction(id: string) {
+  return run((v) => maintenance.endWindow(v, String(id)));
 }

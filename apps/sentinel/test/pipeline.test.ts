@@ -3,6 +3,7 @@ import {
   checkRounds,
   incidentEvents,
   incidents,
+  maintenanceWindows,
   notificationDeliveries,
   roundRollups,
 } from "@kagewatch/db";
@@ -132,6 +133,50 @@ describe("scheduling", () => {
     expect(await ctx.queue("probe-fra").getJob(`${open!.id}.fra`)).toBeUndefined();
     // One scout's word is not evidence, and our own gap changes nothing.
     expect(await getMonitor(ctx, monitor.id)).toMatchObject({ status: "pending", consecutiveFailures: 0 });
+  });
+});
+
+describe("maintenance", () => {
+  const during = (monitorId: string | null) =>
+    ctx.db.insert(maintenanceWindows).values({
+      organizationId: org,
+      title: "Upgrade",
+      startsAt: new Date(Date.now() - 3_600_000),
+      endsAt: new Date(Date.now() + 3_600_000),
+      monitorIds: monitorId ? [monitorId] : null,
+    });
+
+  it("records failures during planned work without raising or counting them", async () => {
+    await isolate();
+    await ctx.db.delete(maintenanceWindows);
+    const monitor = await createMonitor(ctx, org);
+    await during(monitor.id);
+    for (let i = 0; i < 3; i++) await round(monitor.id, [false, false, false]);
+
+    expect(await incidentsFor(monitor.id)).toHaveLength(0);
+    expect(await getMonitor(ctx, monitor.id)).toMatchObject({ status: "down", consecutiveFailures: 0 });
+    const rounds = await ctx.db.select().from(checkRounds).where(eq(checkRounds.monitorId, monitor.id));
+    expect(rounds.every((r) => r.maintenance && r.verdict === "down")).toBe(true);
+    const counted = await ctx.db.select().from(roundRollups).where(eq(roundRollups.monitorId, monitor.id));
+    expect(counted.reduce((n, r) => n + r.rounds, 0)).toBe(0);
+
+    // Still broken when the work ends: confirmed afresh, then raised.
+    await ctx.db.delete(maintenanceWindows);
+    await round(monitor.id, [false, false, false]);
+    expect(await incidentsFor(monitor.id)).toHaveLength(0);
+    await round(monitor.id, [false, false, false]);
+    expect(await incidentsFor(monitor.id)).toHaveLength(1);
+  });
+
+  it("covers only the monitors it names", async () => {
+    await isolate();
+    await ctx.db.delete(maintenanceWindows);
+    const covered = await createMonitor(ctx, org, { nextCheckAt: new Date(Date.now() + 3_600_000) });
+    const other = await createMonitor(ctx, org, { nextCheckAt: new Date(Date.now() + 3_600_000) });
+    await during(covered.id);
+    for (let i = 0; i < 2; i++) await round(other.id, [false, false, false]);
+    expect(await incidentsFor(other.id)).toHaveLength(1);
+    await ctx.db.delete(maintenanceWindows);
   });
 });
 
