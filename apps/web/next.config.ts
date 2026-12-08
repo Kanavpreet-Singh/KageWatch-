@@ -5,7 +5,8 @@ import type { NextConfig } from "next";
 const root = path.resolve(process.cwd(), "../..");
 
 // One .env at the repository root serves both the web app and the sentinel.
-loadEnvConfig(root);
+// `forceReload` because Next has already loaded this app's own folder.
+loadEnvConfig(root, process.env.NODE_ENV !== "production", console, true);
 
 const config: NextConfig = {
   transpilePackages: ["@kagewatch/core", "@kagewatch/db"],

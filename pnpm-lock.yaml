@@ -57,12 +57,6 @@ importers:
       '@types/nodemailer':
         specifier: ^8.0.0
         version: 8.0.2
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
 
   apps/web:
     dependencies:
@@ -136,6 +130,9 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   packages/core:
     dependencies:

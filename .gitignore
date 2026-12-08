@@ -5,6 +5,9 @@ out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+# Written by `next dev`
+AGENTS.md
+CLAUDE.md
 
 .env
 .env.*

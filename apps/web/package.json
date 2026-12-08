@@ -7,6 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "seed:demo": "tsx --env-file-if-exists=../../.env scripts/seed-demo.ts",
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -34,6 +35,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15"
   }
 }
