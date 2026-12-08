@@ -31,6 +31,6 @@ A running record of what is done and what is left. An item is ticked only after 
 ## Hardening and release
 - [x] Integration tests against PostgreSQL and Redis
 - [x] Incident lifecycle and worker-crash demonstrations
-- [ ] CI
+- [x] CI
 - [ ] Deployment
 - [x] README
