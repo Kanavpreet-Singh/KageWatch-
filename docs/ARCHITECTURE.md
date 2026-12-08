@@ -36,6 +36,10 @@ The trade-off is detection latency: requiring agreement and repetition delays an
 
 Two things modify that flow. During a **maintenance window** a round is recorded and marked, but opens no incident and is left out of uptime; failure streaks restart, so a fault that outlives the window must be confirmed again. A round that saw a TLS **certificate** near expiry queues a warning, once per threshold, under the same row lock.
 
+## Heartbeats
+
+A heartbeat monitor reverses the direction: the job calls `/api/ping/<token>` and nothing is probed. The web app only records the time of the ping, at most once every five seconds. A scheduler loop opens an incident when the period plus grace has passed in silence, and resolves it when a later ping arrives, using the same row locks and notification outbox as every other incident. The token is looked up by hash, and an encrypted copy lets owners and editors see the address again.
+
 ## Failure of KageWatch itself
 
 - **A scout dies mid-check.** Its BullMQ lock expires and the job returns to the queue for another scout in the region. If none exists, the round deadline passes and the round is finalized without that region.
