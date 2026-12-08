@@ -1,4 +1,4 @@
-import { checkRounds, monitors, regionRollups, roundRollups, workers } from "@kagewatch/db";
+import { checkRounds, monitors, rateLimit, regionRollups, roundRollups, session, verification, workers } from "@kagewatch/db";
 import { and, eq, isNull, lt } from "drizzle-orm";
 import { probeQueueName, type DatabaseContext } from "../context";
 import { finalizeRound } from "../evaluator/finalize";
@@ -58,4 +58,8 @@ export async function applyRetention(ctx: DatabaseContext, now = new Date()): Pr
   await ctx.db.delete(roundRollups).where(lt(roundRollups.bucket, rolled));
   await ctx.db.delete(regionRollups).where(lt(regionRollups.bucket, rolled));
   await ctx.db.delete(workers).where(lt(workers.lastHeartbeatAt, new Date(now.getTime() - DAY)));
+  // The auth library only removes an expired session when someone presents it.
+  await ctx.db.delete(session).where(lt(session.expiresAt, now));
+  await ctx.db.delete(verification).where(lt(verification.expiresAt, now));
+  await ctx.db.delete(rateLimit).where(lt(rateLimit.lastRequest, now.getTime() - DAY));
 }
